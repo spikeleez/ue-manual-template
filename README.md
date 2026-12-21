@@ -15,13 +15,15 @@ Works effortlessly in **two modes** from the same codebase:
 | Layer | Technology / Modules | Role |
 | --- | --- | --- |
 | **Core Framework** | **Astro 7** (Static Islands) + **TypeScript (strict)** + **React 19** + **MDX** | Fast static documentation with selective hydration for rich interactive blocks |
+| **Workstation Shell** | Command rail, workspace bar, page inspector, mobile drawer | Keyboard-first navigation (`Ctrl/⌘ K`, `/`, `G` + letter), breadcrumbs, dark/light/system themes and a reader-selected accent |
 | **Typography & Design** | **Inter** (optical variable) + **JetBrains Mono** + **Layered Vanilla CSS** | Dark/Light themes, 4 accent presets (`amber`, `cobalt`, `emerald`, `crimson`), zero utility-framework lock-in |
 | **IDE Code Formatting** | **Shiki (`one-dark-pro` / `one-light`)** + IDE meta transformer | Language pills, filename bars (`title="..."`), line numbers, line highlights (`{4-7}`), diff highlighting, and Copy button |
 | **Multi-Plugin Hub** | `/hub` (`HubCatalog`) + Sidebar Manual Switcher | Host 1 plugin manual or an entire studio catalog with category/engine filtering and per-manual accent colors |
 | **UE Interactive Blocks** | `BlueprintGraph` (bundled `bue-render`), `BlueprintNode`, `ImageHotspots`, `RenderPassViewer`, `PerfChart`, `CVarTable`, `FileTree`, `ShortcutBar`, `Accordion` | Full interactive pan/zoom Unreal Blueprint graphs from raw `Ctrl+C` UE paste (offline + `blueprintue.com` embed), visual nodes, hotspots, GPU benchmarks, and CVars |
 | **Media Showcase** | `ScreenshotFrame`, `ImageCompare`, `VideoShowcase`, `MediaGallery` | Fullscreen Lightbox, Before/After render slider, auto-pausing local MP4/WebM loops, and privacy-first YouTube/Vimeo click facades |
 | **Motion & Particles** | **Motion 15** + **GSAP 3 + ScrollTrigger** + **Lenis** + Canvas `ParticleField` | Viewport reveals, scrubbed scroll choreography, smooth scroll, and 4 High-DPI particle presets (all respect `prefers-reduced-motion`) |
-| **Static Search** | **Pagefind** (`Cmd/Ctrl+K`) + dev fallback | Sub-millisecond full-text offline search on GitHub Pages with zero external API keys |
+| **Static Search** | **Pagefind** (`Cmd/Ctrl+K`) + dev fallback | Full-text search scoped per manual, with no external service or API key |
+| **Dev Console** | `/dev` (optional, static) | Drafts an announcement banner and lists page visibility. It has no login and stores nothing: publishing stays in GitHub |
 | **CI / CD & Security** | GitHub Actions (`deploy.yml`, `ci.yml`) + Dependabot | Automatic GitHub Pages subpath detection, strict typechecks, and least-privilege deploys |
 
 ---
@@ -44,7 +46,7 @@ Works effortlessly in **two modes** from the same codebase:
    Open `http://localhost:4321` — search, dark/light toggle, multi-plugin hub, particles, motion, and all MDX components work live.
 
 3. **Customize in 4 places:**
-   - **Site metadata, manuals (1 or many), nav & toggles:** `src/config/site.config.ts`
+   - **Site metadata, manuals (1 or many), nav, announcement & toggles:** `src/config/site.config.ts`
    - **Brand colors, surfaces & typography:** `src/styles/tokens.css`
    - **Documentation & release notes:** `src/content/docs/**/*.mdx` and `src/content/changelog/**/*.mdx`
    - **Screenshots, posters & videos:** `public/media/`

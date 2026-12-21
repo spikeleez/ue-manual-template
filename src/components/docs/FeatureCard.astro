@@ -12,32 +12,8 @@ const { title, description, eyebrow, href } = Astro.props;
 const Tag = href ? 'a' : 'div';
 ---
 
-<Tag
-  href={href ? withBase(href) : undefined}
-  class="surface-card card-link"
-  data-interactive={href ? 'true' : undefined}
-  style="display:flex;flex-direction:column;gap:0.7rem;padding:1.65rem;text-decoration:none;"
->
-  {
-    eyebrow && (
-      <span
-        style="font-size:0.72rem;font-weight:650;text-transform:uppercase;letter-spacing:0.07em;color:var(--accent);"
-      >
-        {eyebrow}
-      </span>
-    )
-  }
-  <h3 style="font-size:1.1rem;margin:0;color:var(--text-primary);">{title}</h3>
-  <p style="font-size:var(--text-sm);color:var(--text-secondary);margin:0;line-height:1.65;">
-    {description}
-  </p>
-  {
-    href && (
-      <span
-        style="margin-top:auto;padding-top:0.65rem;font-size:0.82rem;font-weight:600;color:var(--accent);"
-      >
-        Explore →
-      </span>
-    )
-  }
+<Tag href={href ? withBase(href) : undefined} class="feature-card">
+  {eyebrow && <span class="eyebrow">{eyebrow}</span>}
+  <h3>{title}</h3>
+  <p>{description}</p>
 </Tag>

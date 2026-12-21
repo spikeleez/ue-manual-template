@@ -10,6 +10,7 @@ export interface SidebarItem {
   badge?: string;
   order: number;
   manual: string;
+  description: string;
 }
 
 export interface SidebarGroup {
@@ -19,9 +20,44 @@ export interface SidebarGroup {
   items: SidebarItem[];
 }
 
+/** Route slug of a doc (`guides/index` -> `guides`). A root `index` keeps its own page. */
+export function docSlug(docId: string): string {
+  return docId.replace(/\/index$/, '');
+}
+
 export function docHref(docId: string): string {
-  const clean = docId.replace(/\/index$/, '').replace(/^index$/, '');
-  return clean ? `/docs/${clean}` : '/docs';
+  return `/docs/${docSlug(docId)}`;
+}
+
+/**
+ * Manual a doc belongs to. Docs without `manual`, or pointing to an id that is no
+ * longer registered, fall back to the first manual instead of vanishing.
+ */
+export function getDocManualId(doc: DocEntry): string {
+  const { manual } = doc.data;
+  if (manual && siteConfig.manuals.some((m) => m.id === manual)) return manual;
+  return siteConfig.manuals[0]?.id ?? 'main';
+}
+
+/** Path of the source file relative to `src/content/docs/`, extension included. */
+export function docSourcePath(doc: DocEntry): string {
+  const filePath = doc.filePath?.replaceAll('\\', '/');
+  return filePath?.split('src/content/docs/')[1] ?? `${doc.id}.mdx`;
+}
+
+export function getEditUrl(doc: DocEntry): string | undefined {
+  const base = siteConfig.engine.editDocsBaseUrl?.replace(/\/+$/, '');
+  return base ? `${base}/${docSourcePath(doc)}` : undefined;
+}
+
+/** Frontmatter dates are UTC midnights: formatting in local time can shift them a day back. */
+export function formatDate(date: Date): string {
+  return date.toLocaleDateString(siteConfig.site.lang, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
 }
 
 export function getManualConfig(manualId?: string): ManualProjectConfig | undefined {
@@ -31,12 +67,9 @@ export function getManualConfig(manualId?: string): ManualProjectConfig | undefi
 }
 
 export async function getPublishedDocs(manualId?: string): Promise<DocEntry[]> {
-  const entries = await getCollection('docs', ({ data }) => {
-    if (data.draft) return false;
-    if (manualId && siteConfig.manuals.length > 1) {
-      return data.manual === manualId;
-    }
-    return true;
+  const entries = await getCollection('docs', (doc) => {
+    if (doc.data.draft) return false;
+    return manualId ? getDocManualId(doc) === manualId : true;
   });
 
   return entries.sort((a, b) => {
@@ -85,7 +118,8 @@ export async function getDocsNavigation(manualId?: string): Promise<{
       title: doc.data.title,
       badge: doc.data.badge,
       order: doc.data.order,
-      manual: doc.data.manual,
+      manual: getDocManualId(doc),
+      description: doc.data.description,
     });
   }
 
@@ -100,6 +134,16 @@ export async function getDocsNavigation(manualId?: string): Promise<{
 
   const flat = groups.flatMap((group) => group.items);
   return { groups, flat };
+}
+
+/** Number of published pages per manual id. */
+export async function getDocCounts(): Promise<Record<string, number>> {
+  const counts: Record<string, number> = {};
+  for (const doc of await getPublishedDocs()) {
+    const id = getDocManualId(doc);
+    counts[id] = (counts[id] ?? 0) + 1;
+  }
+  return counts;
 }
 
 export async function getPrevNextDocs(

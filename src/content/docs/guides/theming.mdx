@@ -7,7 +7,7 @@ updatedAt: 2026-12-21
 ---
 import Callout from '@components/docs/Callout.astro';
 
-This kit uses **layered Vanilla CSS** (`@layer reset, tokens, base, layout, components, prose, utilities;`) with semantic CSS Custom Properties instead of utility-class lock-in. That means zero framework upgrade churn and instant full-site theming.
+This kit uses **layered Vanilla CSS** (`@layer reset, tokens, base, layout, prose, components, utilities;`) with semantic CSS Custom Properties instead of utility-class lock-in. That means zero framework upgrade churn and instant full-site theming.
 
 ## Switching Built-In Accent Presets
 
@@ -25,15 +25,23 @@ Every interactive focus ring, active sidebar indicator, ToC marker, button, call
 
 ## Defining a Custom Brand Palette
 
-Set `accent: 'custom'` in `site.config.ts` and customize the HSL tokens in `src/styles/tokens.css`:
+Set `accent: 'custom'` in `site.config.ts` and edit four colors per theme in `src/styles/tokens.css`. Soft backgrounds and borders are derived from them:
 
 ```css
 /* src/styles/tokens.css */
 [data-accent='custom'] {
-  --accent-h: 192;
-  --accent-s: 88%;
-  --accent-l: 54%;
-  --accent-ink: #071318;
+  --accent: #2bc4d8;        /* fills, borders, indicators */
+  --accent-hover: #55d3e3;
+  --accent-text: #2bc4d8;   /* the accent used as text */
+  --accent-ink: #07080a;    /* text on top of an accent fill */
+}
+
+[data-theme='light'][data-accent='custom'],
+[data-theme='light'] [data-accent='custom'] {
+  --accent: #0f7f8e;
+  --accent-hover: #0b6a77;
+  --accent-text: #0b6a77;   /* darker: text needs more contrast on white */
+  --accent-ink: #ffffff;
 }
 ```
 
@@ -43,12 +51,14 @@ All core visual primitives live at the top of `src/styles/tokens.css`:
 
 | Token Group | Examples |
 | --- | --- |
-| Surfaces | `--bg-canvas`, `--bg-surface`, `--bg-elevated`, `--bg-inset`, `--bg-glass` |
+| Surfaces | `--bg-canvas`, `--bg-surface`, `--bg-elevated`, `--bg-inset`, `--bg-rail` |
 | Ink | `--text-primary`, `--text-secondary`, `--text-muted` |
 | Borders | `--border-subtle`, `--border-default`, `--border-strong` |
-| Typography | `--font-display`, `--font-sans`, `--font-mono`, `--text-hero` |
-| Geometry | `--container-max`, `--sidebar-width`, `--toc-width`, `--radius-md` |
+| Typography | `--font-sans`, `--font-mono`, `--text-sm`, `--text-hero` |
+| Geometry | `--container-max`, `--rail-width`, `--sidebar-width`, `--radius-md` |
 | Motion | `--ease-out`, `--duration-fast`, `--duration-base`, `--duration-slow` |
+
+Readers can also pick another accent in the Appearance panel of the rail. Set `theme.allowToggle: false` to lock the theme you chose.
 
 <Callout variant="tip" title="Zero-Flash Dark & Light Mode">
   An inline boot script in `BaseLayout.astro` applies `data-theme` before the browser's first paint, preventing white flashes on reload when dark mode is active.

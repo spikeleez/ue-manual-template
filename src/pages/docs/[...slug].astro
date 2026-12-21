@@ -1,17 +1,14 @@
 ---
 import { render } from 'astro:content';
 import DocsLayout from '@layouts/DocsLayout.astro';
-import { getPublishedDocs, type DocEntry } from '@utils/docs';
+import { docSlug, getPublishedDocs, type DocEntry } from '@utils/docs';
 
 export async function getStaticPaths() {
   const docs = await getPublishedDocs();
-  return docs.map((doc) => {
-    const slug = doc.id.replace(/\/index$/, '').replace(/^index$/, '');
-    return {
-      params: { slug },
-      props: { doc },
-    };
-  });
+  return docs.map((doc) => ({
+    params: { slug: docSlug(doc.id) },
+    props: { doc },
+  }));
 }
 
 interface Props {

@@ -6,9 +6,9 @@ interface Props {
 const { title } = Astro.props;
 ---
 
-<li class="kit-step">
-  <div class="kit-step-title">{title}</div>
-  <div>
+<li>
+  <p class="step-title">{title}</p>
+  <div class="step-body">
     <slot />
   </div>
 </li>

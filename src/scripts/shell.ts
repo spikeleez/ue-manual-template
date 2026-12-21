@@ -1,0 +1,185 @@
+/**
+ * Site shell behaviour: appearance, dialogs, keyboard navigation, code copy.
+ * Plain DOM on purpose: it runs on every page and must stay tiny.
+ */
+
+const root = document.documentElement;
+const THEME_KEY = 'ue-kit-theme';
+const ACCENT_KEY = 'ue-kit-accent';
+
+function read(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    // Storage can be blocked (private mode): the choice then lasts for this page
+  }
+}
+
+/* ---- Appearance --------------------------------------------------------- */
+
+const prefersLight = window.matchMedia('(prefers-color-scheme: light)');
+
+function syncAppearance() {
+  const mode = root.dataset.themeMode ?? 'dark';
+  root.dataset.theme = mode === 'system' ? (prefersLight.matches ? 'light' : 'dark') : mode;
+
+  document.querySelectorAll<HTMLElement>('[data-set-theme]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.setTheme === mode));
+  });
+  const accent = read(ACCENT_KEY) ?? 'auto';
+  document.querySelectorAll<HTMLElement>('[data-set-accent]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.setAccent === accent));
+  });
+}
+
+prefersLight.addEventListener('change', syncAppearance);
+syncAppearance();
+
+/* ---- Click delegation --------------------------------------------------- */
+
+const copyTimers = new WeakMap<Element, number>();
+
+async function copyText(button: HTMLElement, text: string) {
+  const label = button.querySelector<HTMLElement>('[data-label]') ?? button;
+  button.dataset.idleLabel ??= label.textContent ?? 'Copy';
+  try {
+    await navigator.clipboard.writeText(text);
+    label.textContent = 'Copied';
+    button.dataset.copied = 'true';
+  } catch {
+    label.textContent = 'Copy failed';
+  }
+  window.clearTimeout(copyTimers.get(button));
+  copyTimers.set(
+    button,
+    window.setTimeout(() => {
+      label.textContent = button.dataset.idleLabel ?? 'Copy';
+      delete button.dataset.copied;
+    }, 1800)
+  );
+}
+
+document.addEventListener('click', (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+
+  // Clicking the backdrop of a dialog hits the <dialog> element itself
+  if (target instanceof HTMLDialogElement && target.matches('.drawer, .sheet')) {
+    target.close();
+    return;
+  }
+
+  document.querySelectorAll<HTMLDetailsElement>('details[data-switcher][open]').forEach((el) => {
+    if (!el.contains(target)) el.open = false;
+  });
+
+  const el = target.closest<HTMLElement>(
+    '[data-set-theme],[data-set-accent],[data-open-search],[data-open-dialog],[data-close-dialog],[data-copy-code],[data-copy-source],[data-dismiss-announcement],dialog a[href^="#"]'
+  );
+  if (!el) return;
+
+  if (el.dataset.setTheme) {
+    root.dataset.themeMode = el.dataset.setTheme;
+    write(THEME_KEY, el.dataset.setTheme);
+    syncAppearance();
+  } else if (el.dataset.setAccent) {
+    const accent = el.dataset.setAccent;
+    write(ACCENT_KEY, accent === 'auto' ? null : accent);
+    root.dataset.accent = accent === 'auto' ? root.dataset.pageAccent : accent;
+    syncAppearance();
+  } else if ('openSearch' in el.dataset) {
+    window.dispatchEvent(new CustomEvent('ue-kit:open-search'));
+  } else if (el.dataset.openDialog) {
+    const dialog = document.getElementById(el.dataset.openDialog);
+    if (dialog instanceof HTMLDialogElement) dialog.showModal();
+  } else if ('copyCode' in el.dataset) {
+    const lines = el.closest('.code-window')?.querySelectorAll('pre .line');
+    if (lines) void copyText(el, Array.from(lines, (line) => line.textContent ?? '').join('\n'));
+  } else if (el.dataset.copySource) {
+    const source = document.getElementById(el.dataset.copySource)?.textContent;
+    if (source) void copyText(el, JSON.parse(source) as string);
+  } else if ('dismissAnnouncement' in el.dataset) {
+    const banner = el.closest<HTMLElement>('[data-announcement]');
+    if (banner) {
+      banner.hidden = true;
+      write('ue-kit-announcement', banner.dataset.announcement ?? '');
+    }
+  } else {
+    // Close buttons, and in-page links inside a sheet
+    el.closest('dialog')?.close();
+  }
+});
+
+/* ---- Keyboard ----------------------------------------------------------- */
+
+const isMac = /mac os|iphone|ipad/i.test(navigator.userAgent);
+if (isMac) {
+  document.querySelectorAll('[data-search-kbd]').forEach((el) => (el.textContent = '⌘ K'));
+}
+
+let awaitingJump = 0;
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    document.querySelectorAll<HTMLDetailsElement>('details[data-switcher][open]').forEach((el) => {
+      el.open = false;
+      el.querySelector('summary')?.focus();
+    });
+  }
+
+  if (root.dataset.keyboardNav !== 'true') return;
+  if (event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
+  if (
+    event.target instanceof HTMLElement &&
+    event.target.closest('input, textarea, select, [contenteditable="true"]')
+  ) {
+    return;
+  }
+
+  if (event.key === '/') {
+    event.preventDefault();
+    window.dispatchEvent(new CustomEvent('ue-kit:open-search'));
+    return;
+  }
+
+  const key = event.key.toLowerCase();
+  if (awaitingJump && Date.now() - awaitingJump < 1200) {
+    awaitingJump = 0;
+    const link = document.querySelector<HTMLAnchorElement>(`[data-shortcut="${CSS.escape(key)}"]`);
+    if (link) {
+      event.preventDefault();
+      link.click();
+    }
+    return;
+  }
+  awaitingJump = key === 'g' ? Date.now() : 0;
+});
+
+/* ---- Smooth scroll (optional) ------------------------------------------- */
+
+if (
+  root.dataset.smoothScroll === 'true' &&
+  window.matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)').matches
+) {
+  const start = async () => {
+    const { default: Lenis } = await import('lenis');
+    new Lenis({
+      autoRaf: true,
+      lerp: 0.14,
+      anchors: true,
+      // Dialogs scroll natively, and the page behind them stays put
+      prevent: () => document.querySelector('dialog[open]') !== null,
+    });
+  };
+  if ('requestIdleCallback' in window) window.requestIdleCallback(() => void start());
+  else setTimeout(() => void start(), 300);
+}

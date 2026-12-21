@@ -1,0 +1,44 @@
+---
+/**
+ * Theme + accent controls, rendered in the rail popover (desktop) and in the
+ * navigation drawer (mobile). Behaviour lives in `src/scripts/shell.ts`.
+ */
+import { siteConfig, type AccentPreset } from '@config/site.config';
+
+const modes = ['dark', 'light', 'system'] as const;
+const accents: AccentPreset[] = ['amber', 'cobalt', 'emerald', 'crimson'];
+if (siteConfig.theme.accent === 'custom') accents.unshift('custom');
+
+const label = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
+---
+
+<div class="appearance">
+  <div class="appearance-group" role="group" aria-label="Theme">
+    <span class="appearance-label">Theme</span>
+    <div class="segmented">
+      {
+        modes.map((mode) => (
+          <button type="button" data-set-theme={mode} aria-pressed="false">
+            {label(mode)}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+  <div class="appearance-group" role="group" aria-label="Accent">
+    <span class="appearance-label">Accent</span>
+    <div class="accent-chips">
+      <button type="button" data-set-accent="auto" aria-pressed="true" title="Each manual uses its own accent">
+        Auto
+      </button>
+      {
+        accents.map((accent) => (
+          <button type="button" data-set-accent={accent} data-accent={accent} aria-pressed="false">
+            <span class="accent-dot" />
+            {label(accent)}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+</div>

@@ -1,38 +1,100 @@
 ---
 import BaseLayout from '@layouts/BaseLayout.astro';
+import HubCatalog from '@components/hub/HubCatalog.astro';
 import { siteConfig } from '@config/site.config';
-import { getPublishedDocs } from '@utils/docs';
-import HubCatalog from '@components/hub/HubCatalog';
+import { getDocCounts } from '@utils/docs';
+import { formatEngineRange } from '@utils/nav';
 
-const allDocs = await getPublishedDocs();
-const docCounts: Record<string, number> = {};
-for (const doc of allDocs) {
-  const id = doc.data.manual || 'kit';
-  docCounts[id] = (docCounts[id] || 0) + 1;
-}
+const { manuals, site, engine } = siteConfig;
+const docCounts = await getDocCounts();
+const pageCount = Object.values(docCounts).reduce((sum, count) => sum + count, 0);
+
+const stats = [
+  { value: String(manuals.length), label: manuals.length === 1 ? 'manual' : 'manuals' },
+  { value: String(pageCount), label: 'searchable pages' },
+  { value: formatEngineRange(engine.versions), label: engine.name },
+];
 ---
 
 <BaseLayout
-  title="Documentation Hub"
-  description="Browse all plugin manuals, Unreal Engine tools, and technical documentation sets hosted in this hub."
+  title={site.hubLabel}
+  description="Every plugin manual, tool and technical reference published in this hub."
+  version={site.badge}
+  cta={{ label: 'Add a manual', href: '/docs/configuration' }}
 >
-  <section style="padding:clamp(4rem,7vw,6rem) 0 6.5rem;">
-    <div class="container">
-      <header style="max-width:66ch;margin-bottom:3rem;">
-        <p style="font-size:0.76rem;font-weight:650;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent);margin-bottom:0.7rem;">
-          Multi-Plugin Documentation Hub
+  <div class="container page">
+    <header class="hub-head">
+      <div>
+        <p class="eyebrow">{site.hubLabel}</p>
+        <h1>One repository. Unlimited public plugin manuals.</h1>
+        <p class="lead">
+          Pick a plugin to open its manual. Each one keeps its own sidebar, version, engine support
+          and accent color.
         </p>
-        <h1 style="font-size:var(--text-3xl);margin-bottom:0.9rem;">
-          One repository. Unlimited plugin manuals.
-        </h1>
-        <p style="color:var(--text-secondary);line-height:1.72;">
-          Register one plugin for a focused manual, or register an entire suite of Unreal Engine /
-          Unity plugins in <code>src/config/site.config.ts</code>. Each manual gets its own scoped
-          sidebar, engine compatibility badges, and optional accent theme.
-        </p>
-      </header>
+      </div>
+      <dl>
+        {
+          stats.map(({ value, label }) => (
+            <div>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </header>
 
-      <HubCatalog client:load manuals={siteConfig.manuals} docCounts={docCounts} />
-    </div>
-  </section>
+    <HubCatalog manuals={manuals} docCounts={docCounts} />
+  </div>
 </BaseLayout>
+
+<style>
+  .hub-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px 48px;
+    margin-bottom: 32px;
+  }
+  .hub-head > div {
+    flex: 1 1 420px;
+    max-width: 640px;
+  }
+  .lead {
+    margin-top: 12px;
+  }
+  dl {
+    display: flex;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+  }
+  dl > div {
+    display: flex;
+    flex-direction: column-reverse;
+    padding: 12px 20px;
+  }
+  dl > div + div {
+    border-left: 1px solid var(--border-subtle);
+  }
+  dt {
+    font-size: var(--text-2xs);
+    color: var(--text-muted);
+  }
+  dd {
+    font-size: 1.125rem;
+    line-height: 26px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  @media (max-width: 560px) {
+    dl {
+      width: 100%;
+    }
+    dl > div {
+      flex: 1;
+      padding-inline: 14px;
+    }
+  }
+</style>

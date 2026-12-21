@@ -8,20 +8,46 @@
  *      automatic `/hub` catalog + sidebar manual switcher + per-manual accents)
  */
 
+import type { IconName } from './icons';
+
 export type ThemeMode = 'dark' | 'light' | 'system';
 export type AccentPreset = 'amber' | 'cobalt' | 'emerald' | 'crimson' | 'custom';
 
-export interface NavItem {
+export interface LinkItem {
   label: string;
   href: string;
   external?: boolean;
+}
+
+/** Destination in the Command Rail (desktop) and the navigation drawer (mobile). */
+export interface NavItem extends LinkItem {
+  /** Icon drawn in the rail. Add new ones in `src/config/icons.ts`. */
+  icon: IconName;
+  /** Short label for the mobile drawer tabs (falls back to `label`) */
+  shortLabel?: string;
+  /** Single letter pressed after `G` to jump here (e.g. "h" -> `G` then `H`) */
+  shortcut?: string;
+  /** Path prefix that marks the item as active (defaults to `href`) */
+  match?: string;
+  /** `hub` hides the item with a single manual, `devConsole` follows the feature flag */
+  requires?: 'hub' | 'devConsole';
+}
+
+export interface AnnouncementConfig {
+  enabled: boolean;
+  /** Change the id to show the banner again to readers who dismissed it */
+  id: string;
+  message: string;
+  linkLabel?: string;
+  href?: string;
+  /** Defaults to the accent of the current page */
+  accent?: AccentPreset;
 }
 
 export interface SidebarSectionConfig {
   id: string;
   label: string;
   order: number;
-  collapsed?: boolean;
 }
 
 export interface ManualProjectConfig {
@@ -52,20 +78,18 @@ export interface ManualProjectConfig {
 export interface SocialLink {
   label: string;
   href: string;
-  icon: 'github' | 'discord' | 'youtube' | 'marketplace' | 'x' | 'globe';
-}
-
-export interface FooterColumn {
-  title: string;
-  links: NavItem[];
 }
 
 export interface SiteConfig {
   site: {
     /** Display name of your studio, plugin, or documentation hub */
     name: string;
-    /** Short label shown next to the logo mark (e.g. "Docs Hub", "v2.0") */
+    /** 1–3 characters drawn in the brand mark when no `logoSrc` is set */
+    mark: string;
+    /** Version shown next to the breadcrumb (e.g. "v2.0") */
     badge?: string;
+    /** Name of the multi-manual catalog at `/hub` */
+    hubLabel: string;
     /** Concise tagline for meta tags and hero defaults */
     tagline: string;
     /** Default SEO description */
@@ -115,7 +139,14 @@ export interface SiteConfig {
     prevNext: boolean;
     copyCode: boolean;
     scrollProgress: boolean;
+    /** `G` + letter navigation, `/` to search */
+    keyboardNav: boolean;
+    /** Optional `/dev` maintainer page (static: it stores nothing and asks for no login) */
+    devConsole: boolean;
   };
+
+  /** Site-wide banner above the workspace bar. Draft it visually in `/dev`. */
+  announcement?: AnnouncementConfig;
 
   /**
    * Documentation Manuals (Single-Plugin OR Multi-Plugin Hub).
@@ -129,19 +160,20 @@ export interface SiteConfig {
   sidebarSections: SidebarSectionConfig[];
   socials: SocialLink[];
   footer: {
-    copyright: string;
-    note?: string;
-    columns: FooterColumn[];
+    note: string;
+    links: LinkItem[];
   };
 }
 
 export const siteConfig: SiteConfig = {
   site: {
     name: 'UE Manual Kit',
-    badge: 'v1.1 Hub Kit',
-    tagline: 'Modular Documentation Hub & Showcase Foundation for Unreal Engine & Game-Dev Plugins',
+    mark: 'UE',
+    badge: 'v2.0.0',
+    hubLabel: 'Asset Vault Hub',
+    tagline: 'Studio-grade documentation for game-dev plugins',
     description:
-      'A fork-ready static documentation hub and showcase kit for Unreal Engine, Unity, and game-dev plugins. Ships with multi-manual routing, Inter typography, IDE-grade syntax highlighting, Blueprint/CVar/Performance/Hotspot blocks, Motion, GSAP ScrollTrigger, Lenis, Canvas particles, and offline Pagefind search.',
+      'A fork-ready static documentation hub and showcase kit for Unreal Engine, Unity, and game-dev plugins. Keyboard-first navigation, multi-manual routing, Blueprint, CVar and benchmark blocks, render comparisons, and offline search.',
     lang: 'en',
   },
 
@@ -168,6 +200,16 @@ export const siteConfig: SiteConfig = {
     prevNext: true,
     copyCode: true,
     scrollProgress: true,
+    keyboardNav: true,
+    devConsole: true,
+  },
+
+  announcement: {
+    enabled: false,
+    id: 'v2-workstation',
+    message: 'v2.0 is out: a new keyboard-first workspace for your manuals.',
+    linkLabel: 'Read the changelog',
+    href: '/changelog',
   },
 
   manuals: [
@@ -176,7 +218,7 @@ export const siteConfig: SiteConfig = {
       name: 'UE Manual Kit',
       tagline: 'Core template guide, interactive showcase components, theming tokens, and GitHub Pages CI/CD.',
       category: 'Core Template',
-      version: '1.1.0',
+      version: '2.0.0',
       status: 'stable',
       engineVersions: ['UE 5.3', 'UE 5.4', 'UE 5.5'],
       entryHref: '/docs/getting-started',
@@ -210,11 +252,32 @@ export const siteConfig: SiteConfig = {
   ],
 
   nav: [
-    { label: 'Docs Hub', href: '/hub' },
-    { label: 'Manual', href: '/docs/getting-started' },
-    { label: 'UE Blocks', href: '/docs/components/ue-interactive-blocks' },
-    { label: 'Media', href: '/docs/components/media-showcase' },
-    { label: 'Changelog', href: '/changelog' },
+    { label: 'Home', href: '/', icon: 'home', shortcut: 'g' },
+    {
+      label: 'Asset Vault Hub',
+      shortLabel: 'Hub',
+      href: '/hub',
+      icon: 'grid',
+      shortcut: 'h',
+      requires: 'hub',
+    },
+    {
+      label: 'Documentation',
+      shortLabel: 'Docs',
+      href: '/docs/getting-started',
+      match: '/docs',
+      icon: 'book',
+      shortcut: 'd',
+    },
+    { label: 'Changelog', shortLabel: 'Log', href: '/changelog', icon: 'clock', shortcut: 'c' },
+    {
+      label: 'Dev Console',
+      shortLabel: 'Dev',
+      href: '/dev',
+      icon: 'code',
+      shortcut: 'e',
+      requires: 'devConsole',
+    },
   ],
 
   sidebarSections: [
@@ -225,47 +288,17 @@ export const siteConfig: SiteConfig = {
   ],
 
   socials: [
-    {
-      label: 'GitHub',
-      href: 'https://github.com/spikeleez/ue-manual-template',
-      icon: 'github',
-    },
+    { label: 'GitHub', href: 'https://github.com/spikeleez/ue-manual-template' },
   ],
 
   footer: {
-    copyright: 'Built with UE Manual Kit — MIT Licensed Template.',
-    note: 'Use as a focused single-plugin manual or a multi-plugin studio Documentation Hub — deploy automatically to GitHub Pages.',
-    columns: [
-      {
-        title: 'Documentation',
-        links: [
-          { label: 'Multi-Plugin Hub', href: '/hub' },
-          { label: 'Quickstart & Forking', href: '/docs/getting-started' },
-          { label: 'Configuration Reference', href: '/docs/configuration' },
-          { label: 'GitHub Pages Deploy', href: '/docs/guides/github-pages' },
-        ],
-      },
-      {
-        title: 'Interactive Kit',
-        links: [
-          { label: 'UE Blueprint, Hotspots & Benchmarks', href: '/docs/components/ue-interactive-blocks' },
-          { label: 'Media, Video & Before/After', href: '/docs/components/media-showcase' },
-          { label: 'Motion, Scroll & Particles', href: '/docs/components/motion-and-particles' },
-          { label: 'Code Formatting & Game-Dev Blocks', href: '/docs/components/gamedev-blocks' },
-        ],
-      },
-      {
-        title: 'Resources',
-        links: [
-          { label: 'Theming & Design Tokens', href: '/docs/guides/theming' },
-          { label: 'Changelog', href: '/changelog' },
-          {
-            label: 'Repository',
-            href: 'https://github.com/spikeleez/ue-manual-template',
-            external: true,
-          },
-        ],
-      },
+    note: 'Built with UE Manual Kit · MIT Licensed',
+    links: [
+      { label: 'All pages', href: '/docs' },
+      { label: 'Configuration', href: '/docs/configuration' },
+      { label: 'Theming', href: '/docs/guides/theming' },
+      { label: 'Deploy', href: '/docs/guides/github-pages' },
+      { label: 'Changelog', href: '/changelog' },
     ],
   },
 };

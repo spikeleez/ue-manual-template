@@ -1,15 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  Check,
-  Code2,
-  Copy,
-  ExternalLink,
-  Maximize2,
-  Minimize2,
-  Play,
-  Workflow,
-} from 'lucide-react';
+import { ExternalLink, Play } from 'lucide-react';
 import { withBase } from '@utils/url';
+import { useCopy } from '@components/ui/useCopy';
 
 export interface BlueprintGraphProps {
   /** Raw Unreal Engine clipboard text (`Ctrl+C` in Blueprint Editor) */
@@ -28,16 +20,14 @@ export interface BlueprintGraphProps {
   autoLoadEmbed?: boolean;
 }
 
+type BueRenderer = new (
+  content: string,
+  container: HTMLElement,
+  options?: { height?: string }
+) => { start: () => void };
+
 interface BueWindow extends Window {
-  blueprintUE?: {
-    render?: {
-      Main: new (
-        content: string,
-        container: HTMLElement,
-        options?: { height?: string }
-      ) => { start: () => void };
-    };
-  };
+  blueprintUE?: { render?: { Main?: BueRenderer } };
 }
 
 /**
@@ -63,12 +53,14 @@ export default function BlueprintGraph({
   const [graphText, setGraphText] = useState<string>(code ?? '');
   const [isLoading, setIsLoading] = useState<boolean>(Boolean(src && !code));
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopy();
   const [rawMode, setRawMode] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [isReady, setIsReady] = useState(false);
   const [embedLoaded, setEmbedLoaded] = useState(autoLoadEmbed);
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const frameRef = useRef<HTMLElement>(null);
   const isRemote = Boolean(blueprintId && !code && !src);
 
   useEffect(() => {
@@ -109,13 +101,10 @@ export default function BlueprintGraph({
   }, [code, src]);
 
   useEffect(() => {
-    if (!expanded) return;
-    const handleEsc = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setExpanded(false);
-    };
-    window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
-  }, [expanded]);
+    const sync = () => setExpanded(document.fullscreenElement === frameRef.current);
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
 
   useEffect(() => {
     if (isRemote || rawMode || !graphText) return;
@@ -125,6 +114,8 @@ export default function BlueprintGraph({
     const doc = iframe.contentDocument;
     if (!doc) return;
 
+    let active = true;
+    setIsReady(false);
     doc.head.replaceChildren();
     doc.body.replaceChildren();
 
@@ -133,10 +124,12 @@ export default function BlueprintGraph({
     styleLink.href = withBase('/vendor/bue-render/render.css');
     doc.head.appendChild(styleLink);
 
+    // The kit toolbar replaces the renderer's own header (kept in the DOM: it owns "reset")
     const inlineStyle = doc.createElement('style');
     inlineStyle.textContent =
-      'html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#14171c;}' +
-      '#bp-mount{width:100%;height:100%;}.bue-render{height:100%!important;border:0!important;}';
+      'html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0e1117}' +
+      '#bp-mount,.bue-render{width:100%;height:100%!important;border:0!important}' +
+      '.frame-header{display:none!important}';
     doc.head.appendChild(inlineStyle);
 
     const mount = doc.createElement('div');
@@ -146,24 +139,30 @@ export default function BlueprintGraph({
     const script = doc.createElement('script');
     script.src = withBase('/vendor/bue-render/render.js');
     script.onload = () => {
-      const win = iframe.contentWindow as BueWindow | null;
-      const Renderer = win?.blueprintUE?.render?.Main;
-      if (Renderer) {
-        new Renderer(graphText, mount, { height: '100%' }).start();
-      }
+      const Renderer = (iframe.contentWindow as BueWindow | null)?.blueprintUE?.render?.Main;
+      if (!active || !Renderer) return;
+      new Renderer(graphText, mount, { height: '100%' }).start();
+      setIsReady(true);
+    };
+    script.onerror = () => {
+      if (active) setErrorMsg('Unable to load the Blueprint renderer.');
     };
     doc.body.appendChild(script);
+
+    return () => {
+      active = false;
+    };
   }, [graphText, isRemote, rawMode]);
 
-  const handleCopy = async () => {
-    if (!graphText) return;
-    try {
-      await navigator.clipboard.writeText(graphText);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // Ignore clipboard failures in restricted contexts
-    }
+  const resetView = () => {
+    iframeRef.current?.contentDocument
+      ?.querySelector<HTMLElement>('.frame-header__buttons-reset')
+      ?.click();
+  };
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void frameRef.current?.requestFullscreen?.().catch(() => {});
   };
 
   const remoteEmbedSrc = blueprintId
@@ -173,129 +172,91 @@ export default function BlueprintGraph({
     ? `https://blueprintue.com/blueprint/${encodeURIComponent(blueprintId)}/`
     : '';
 
-  const stageStyle = expanded
-    ? { height: 'calc(100dvh - 54px)' }
-    : { height: `${height}px` };
-
   return (
-    <figure className={expanded ? 'bp-graph-frame bp-graph-fullscreen' : 'media-frame bp-graph-frame'}>
-      <div className="media-chrome bp-graph-toolbar">
-        <div className="bp-graph-title-group">
-          <Workflow size={14} style={{ color: 'var(--accent)', flexShrink: 0 }} />
-          <span className="bp-graph-title">{title}</span>
-          <span className="compat-tag" style={{ padding: '0.1rem 0.42rem', fontSize: '0.66rem' }}>
-            {isRemote ? 'blueprintUE.com' : 'Offline UE Graph'}
-          </span>
-        </div>
+    <figure ref={frameRef} className="frame bp-graph kit-block">
+      <div className="frame-head frame-head-code">
+        <span className="frame-title">{title}</span>
+        <span className="tag">{isRemote ? 'blueprintUE.com' : 'Interactive graph · Pan / Zoom'}</span>
 
         <div className="bp-graph-actions">
           {!isRemote && graphText && (
             <>
-              <button
-                type="button"
-                className="code-copy-btn"
-                data-copied={copied ? 'true' : undefined}
-                onClick={handleCopy}
-                title="Copy raw Unreal Blueprint nodes (Ctrl+V directly into UE Editor)"
-              >
-                {copied ? <Check size={12} /> : <Copy size={12} />}
-                {copied ? 'Copied for UE' : 'Copy for UE'}
+              <button type="button" className="copy-btn" disabled={rawMode || !isReady} onClick={resetView}>
+                Reset view
               </button>
-
               <button
                 type="button"
-                className="code-copy-btn"
-                onClick={() => setRawMode((prev) => !prev)}
+                className="copy-btn"
                 aria-pressed={rawMode}
-                title="Inspect raw Blueprint text"
+                onClick={() => setRawMode((prev) => !prev)}
               >
-                <Code2 size={12} />
-                {rawMode ? 'Graph' : 'Raw'}
+                Raw text
               </button>
             </>
           )}
-
-          {isRemote && remotePageHref && (
-            <a
-              href={remotePageHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="code-copy-btn"
-            >
-              <ExternalLink size={12} />
-              Open
+          {isRemote && (
+            <a href={remotePageHref} target="_blank" rel="noopener noreferrer" className="copy-btn">
+              Open source <ExternalLink size={11} />
             </a>
           )}
-
-          <button
-            type="button"
-            className="code-copy-btn"
-            onClick={() => setExpanded((prev) => !prev)}
-            aria-label={expanded ? 'Exit fullscreen graph' : 'Expand blueprint graph fullscreen'}
-            title={expanded ? 'Exit fullscreen (ESC)' : 'Fullscreen'}
-          >
-            {expanded ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
+          <button type="button" className="copy-btn" aria-pressed={expanded} onClick={toggleFullscreen}>
+            {expanded ? 'Exit fullscreen' : 'Fullscreen'}
           </button>
+          {!isRemote && graphText && (
+            <button
+              type="button"
+              className="copy-btn copy-btn-primary"
+              onClick={() => copy(graphText)}
+              title="Paste into the Unreal Blueprint editor with Ctrl+V"
+            >
+              {copied ? 'Copied' : 'Copy for UE'}
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="bp-graph-stage" style={stageStyle}>
+      <div className="bp-graph-stage" style={expanded ? undefined : { height }}>
         {isRemote ? (
           embedLoaded ? (
             <iframe
               src={remoteEmbedSrc}
               title={title}
-              className="bp-graph-iframe"
               allowFullScreen
             />
           ) : (
             <div className="bp-graph-facade">
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', maxWidth: '44ch', textAlign: 'center' }}>
-                Interactive Blueprint hosted on <code>blueprintue.com</code>. Click below to load the external viewer.
-              </p>
+              <p>This graph is hosted on blueprintue.com. Nothing is loaded from there until you ask.</p>
               <button
                 type="button"
                 className="btn btn-primary"
                 onClick={() => setEmbedLoaded(true)}
               >
                 <Play size={14} fill="currentColor" />
-                Load Blueprint Graph
+                Load graph
               </button>
             </div>
           )
         ) : isLoading ? (
           <div className="bp-graph-facade">
-            <span style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-              Loading Unreal Blueprint graph...
-            </span>
+            <p role="status">Loading Blueprint graph…</p>
           </div>
         ) : errorMsg ? (
           <div className="bp-graph-facade">
-            <span style={{ fontSize: '0.84rem', color: 'var(--status-danger)' }}>
-              {errorMsg}
-            </span>
+            <p role="alert">{errorMsg}</p>
           </div>
         ) : rawMode ? (
-          <pre className="bp-graph-raw">
+          <pre tabIndex={0}>
             <code>{graphText}</code>
           </pre>
         ) : (
           <iframe
             ref={iframeRef}
             title={title}
-            className="bp-graph-iframe"
           />
         )}
       </div>
 
-      {caption && !expanded && (
-        <figcaption className="media-caption">
-          <span>{caption}</span>
-          <span style={{ fontSize: '0.74rem', fontWeight: 500 }}>
-            Drag to pan · Scroll to zoom
-          </span>
-        </figcaption>
-      )}
+      {caption && <figcaption className="frame-caption">{caption}</figcaption>}
     </figure>
   );
 }

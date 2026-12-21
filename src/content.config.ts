@@ -13,8 +13,8 @@ const docs = defineCollection({
   schema: z.object({
     title: z.string(),
     description: z.string(),
-    /** Manual / plugin ID matching an entry in `siteConfig.manuals` (defaults to first manual) */
-    manual: z.string().default('kit'),
+    /** Manual ID from `siteConfig.manuals`. Omitted or unknown ids use the first manual. */
+    manual: z.string().optional(),
     /** Section ID matching `siteConfig.sidebarSections` (or any custom ID) */
     section: z.string().default('getting-started'),
     /** Optional custom section display label when using ad-hoc section IDs */
@@ -47,6 +47,16 @@ const changelog = defineCollection({
     engineVersions: z.array(z.string()).default([]),
     tag: z.enum(['release', 'feature', 'fix', 'breaking']).default('release'),
     summary: z.string(),
+    /** Itemized changes, rendered as labelled rows. Longer notes go in the body. */
+    changes: z
+      .array(
+        z.object({
+          type: z.enum(['added', 'changed', 'fixed', 'removed']),
+          /** Plain text; wrap identifiers in `backticks` */
+          text: z.string(),
+        })
+      )
+      .default([]),
   }),
 });
 

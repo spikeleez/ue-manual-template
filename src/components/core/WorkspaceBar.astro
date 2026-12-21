@@ -1,0 +1,65 @@
+---
+import { siteConfig, type LinkItem } from '@config/site.config';
+import { formatEngineRange, type Crumb } from '@utils/nav';
+import { withBase } from '@utils/url';
+import Icon from './Icon.astro';
+
+interface Props {
+  crumbs: Crumb[];
+  version?: string;
+  engineVersions?: string[];
+  cta?: LinkItem;
+}
+
+const { crumbs, version, engineVersions = siteConfig.engine.versions, cta } = Astro.props;
+const engineRange = formatEngineRange(engineVersions);
+const trail: Crumb[] = [{ label: siteConfig.site.name, href: '/' }, ...crumbs];
+---
+
+<header class="workspace-bar desktop-only">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <ol>
+      {
+        trail.map((crumb, idx) => {
+          const isLast = idx === trail.length - 1;
+          return (
+            <li>
+              {isLast || !crumb.href ? (
+                <span aria-current={isLast ? 'page' : undefined}>{crumb.label}</span>
+              ) : (
+                <a href={withBase(crumb.href)}>{crumb.label}</a>
+              )}
+            </li>
+          );
+        })
+      }
+    </ol>
+    {version && <span class="tag">{version}</span>}
+  </nav>
+
+  <div class="workspace-actions">
+    {
+      siteConfig.features.search && (
+        <button type="button" class="search-trigger" data-open-search>
+          <Icon name="search" size={14} />
+          <span>Search docs, CVars, nodes…</span>
+          <kbd class="kbd" data-search-kbd>Ctrl K</kbd>
+        </button>
+      )
+    }
+    {engineRange && <span class="tag tag-lg">{engineRange}</span>}
+    {
+      cta && (
+        <a
+          href={withBase(cta.href)}
+          class="btn btn-primary btn-sm"
+          target={cta.external ? '_blank' : undefined}
+          rel={cta.external ? 'noopener noreferrer' : undefined}
+        >
+          {cta.label}
+          {cta.external && <Icon name="external" size={13} />}
+        </a>
+      )
+    }
+  </div>
+</header>

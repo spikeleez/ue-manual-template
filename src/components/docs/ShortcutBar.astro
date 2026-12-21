@@ -10,29 +10,24 @@ interface Props {
   items: ShortcutEntry[];
 }
 
-const { title = 'Editor Shortcuts', items } = Astro.props;
+const { title = 'Editor shortcuts', items } = Astro.props;
 ---
 
-<div class="shortcut-card">
-  <div class="shortcut-header">{title}</div>
-  <div class="shortcut-grid">
+<section class="shortcuts kit-block" aria-label={title}>
+  <h4>{title}</h4>
+  <ul>
     {
       items.map((item) => (
-        <div class="shortcut-row">
-          <div>
-            <div class="shortcut-action">{item.action}</div>
-            {item.context && <div class="shortcut-context">{item.context}</div>}
-          </div>
-          <div class="shortcut-keys">
-            {item.keys.map((key, idx) => (
-              <>
-                <kbd class="kbd-chip">{key}</kbd>
-                {idx < item.keys.length - 1 && <span class="shortcut-plus">+</span>}
-              </>
+        <li>
+          <span class="shortcut-keys">
+            {item.keys.map((key) => (
+              <kbd class="kbd kbd-lg">{key}</kbd>
             ))}
-          </div>
-        </div>
+          </span>
+          <span>{item.action}</span>
+          {item.context && <small>{item.context}</small>}
+        </li>
       ))
     }
-  </div>
-</div>
+  </ul>
+</section>

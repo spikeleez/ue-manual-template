@@ -1,0 +1,53 @@
+---
+/** Manual Switcher + section links. Shared by the desktop sidebar and mobile drawer. */
+import { siteConfig } from '@config/site.config';
+import { getDocsNavigation, getManualConfig } from '@utils/docs';
+import { isHubMode } from '@utils/nav';
+import { stripBase, withBase } from '@utils/url';
+import ManualSwitcher from './ManualSwitcher.astro';
+
+interface Props {
+  manualId?: string;
+}
+
+const { manualId } = Astro.props;
+// Outside the docs of a hub there is no "current" manual, so only the switcher shows.
+const manual = manualId || !isHubMode ? getManualConfig(manualId) : undefined;
+const groups = manual || !isHubMode ? (await getDocsNavigation(manual?.id)).groups : [];
+const current = stripBase(Astro.url.pathname).replace(/\/+$/, '');
+---
+
+{
+  isHubMode ? (
+    <ManualSwitcher manualId={manual?.id} />
+  ) : (
+    manual && (
+      <div class="manual-heading">
+        <strong>{manual.name}</strong>
+        <code>v{manual.version}</code>
+      </div>
+    )
+  )
+}
+
+{
+  groups.length > 0 && (
+    <nav class="docs-nav" aria-label={`${manual?.name ?? siteConfig.site.name} sections`}>
+      {groups.map((group) => (
+        <div>
+          <h2 class="docs-nav-label">{group.label}</h2>
+          <ul>
+            {group.items.map((item) => (
+              <li>
+                <a href={withBase(item.slug)} aria-current={current === item.slug ? 'page' : undefined}>
+                  <span>{item.title}</span>
+                  {item.badge && <small>{item.badge}</small>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  )
+}

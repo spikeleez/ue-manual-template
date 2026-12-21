@@ -1,0 +1,34 @@
+---
+import { siteConfig } from '@config/site.config';
+import { withBase } from '@utils/url';
+import Icon from './Icon.astro';
+
+const banner = siteConfig.announcement;
+---
+
+{
+  banner?.enabled && (
+    <aside class="announcement" data-accent={banner.accent} data-announcement={banner.id} aria-label="Announcement">
+      <p>
+        {banner.message}
+        {banner.href && (
+          <a href={withBase(banner.href)}>{banner.linkLabel ?? 'Read more'} →</a>
+        )}
+      </p>
+      <button type="button" aria-label="Dismiss announcement" data-dismiss-announcement>
+        <Icon name="close" size={14} />
+      </button>
+    </aside>
+  )
+}
+{
+  banner?.enabled && (
+    <script is:inline define:vars={{ id: banner.id }}>
+      try {
+        if (localStorage.getItem('ue-kit-announcement') === id) {
+          document.querySelector('[data-announcement]').hidden = true;
+        }
+      } catch (e) {}
+    </script>
+  )
+}

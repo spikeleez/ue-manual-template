@@ -1,11 +1,15 @@
-@layer reset, tokens, base, layout, components, prose, utilities;
+/*
+ * Cascade order matters: `prose` sits BELOW `components`, so generic Markdown
+ * styling (tables, links, lists) never overrides a kit block placed inside MDX.
+ */
+@layer reset, tokens, base, layout, prose, components, utilities;
 
 @import './reset.css';
 @import './tokens.css';
 @import './base.css';
 @import './layout.css';
-@import './components.css';
 @import './prose.css';
+@import './components.css';
 
 @layer utilities {
   .sr-only {
@@ -15,7 +19,7 @@
     padding: 0;
     margin: -1px;
     overflow: hidden;
-    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
     white-space: nowrap;
     border: 0;
   }
@@ -26,5 +30,21 @@
 
   .text-muted {
     color: var(--text-muted);
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  @media (max-width: 959px) {
+    .desktop-only {
+      display: none !important;
+    }
+  }
+
+  @media (min-width: 960px) {
+    .mobile-only {
+      display: none !important;
+    }
   }
 }

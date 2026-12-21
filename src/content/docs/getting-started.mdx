@@ -40,7 +40,7 @@ This repository is a **fork-ready documentation and showcase kit** built for Unr
   </StepItem>
 
   <StepItem title="Customize your plugin identity">
-    Open `src/config/site.config.ts` to update your plugin name, engine versions, top navigation, sidebar sections, and feature toggles. Then edit `src/styles/tokens.css` if you want a custom color palette or font stack.
+    Open `src/config/site.config.ts` to update your plugin name, engine versions, navigation rail, sidebar sections, and feature toggles. Then edit `src/styles/tokens.css` if you want a custom color palette or font stack.
   </StepItem>
 
   <StepItem title="Replace the starter docs with your manual">
@@ -65,15 +65,18 @@ This repository is a **fork-ready documentation and showcase kit** built for Unr
 │   │   ├── docs/              # Your Markdown / MDX documentation pages
 │   │   └── changelog/         # Release notes & engine version updates
 │   ├── components/
-│   │   ├── core/              # Header, Footer, SearchModal, ThemeToggle, SmoothScroll
+│   │   ├── core/              # Command rail, workspace bar, mobile nav, search, footer
+│   │   ├── docs-shell/        # Manual switcher, sidebar, table of contents
+│   │   ├── hub/               # Manual cards & filterable catalog
 │   │   ├── motion/            # Motion Reveal & GSAP ScrollChoreography
 │   │   ├── fx/                # High-DPI Canvas ParticleField
 │   │   ├── media/             # ScreenshotFrame, ImageCompare, VideoShowcase, MediaGallery
-│   │   └── docs/              # Callout, CodeTabs, ParamTable, EngineCompat, Steps
+│   │   └── docs/              # Blueprint, CVar, benchmark, code & reference blocks
 │   ├── layouts/
 │   │   ├── BaseLayout.astro
 │   │   └── DocsLayout.astro
-│   ├── pages/                 # Landing page, /docs, /changelog, /404
+│   ├── pages/                 # Landing page, /hub, /docs, /changelog, /dev, /404
+│   ├── scripts/shell.ts       # Theme, shortcuts, copy buttons, smooth scroll
 │   └── styles/                # Layered Vanilla CSS (tokens, reset, base, layout, prose)
 └── astro.config.mjs           # Auto GitHub Pages base-path detection
 ```

@@ -1,22 +1,27 @@
 ---
 import BaseLayout from '@layouts/BaseLayout.astro';
+import { siteConfig } from '@config/site.config';
 import { withBase } from '@utils/url';
 ---
 
-<BaseLayout title="Page Not Found" description="The requested page does not exist.">
-  <section style="padding:clamp(5rem,12vw,8rem) 0;text-align:center;">
-    <div class="container" style="max-width:560px;">
-      <p style="font-size:0.82rem;font-weight:650;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;">
-        ERROR 404
-      </p>
-      <h1 style="font-size:var(--text-3xl);margin-top:0.6rem;">Page not found</h1>
-      <p style="margin-top:0.9rem;color:var(--text-secondary);">
-        The documentation page or asset you requested may have moved or been renamed.
-      </p>
-      <div style="margin-top:2rem;display:flex;justify-content:center;gap:0.75rem;flex-wrap:wrap;">
-        <a href={withBase('/')} class="btn btn-primary">Return Home</a>
-        <a href={withBase('/docs/getting-started')} class="btn btn-secondary">Open Docs</a>
-      </div>
+<BaseLayout title="Page not found" description="This page does not exist or has moved." noindex>
+  <div class="container page">
+    <p class="eyebrow">Error 404</p>
+    <h1>This page does not exist.</h1>
+    <p class="lead" style="margin-top:12px;max-width:56ch;">
+      It may have been renamed or moved to another manual. Search for it, or start again from the
+      documentation index.
+    </p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;">
+      {
+        siteConfig.features.search && (
+          <button type="button" class="btn btn-primary" data-open-search>
+            Search the docs
+          </button>
+        )
+      }
+      <a href={withBase('/docs')} class="btn btn-secondary">All pages</a>
+      <a href={withBase('/')} class="btn btn-ghost">Home</a>
     </div>
-  </section>
+  </div>
 </BaseLayout>

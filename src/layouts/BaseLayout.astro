@@ -1,18 +1,35 @@
 ---
 import '@styles/index.css';
-import { siteConfig, type AccentPreset } from '@config/site.config';
+import {
+  siteConfig,
+  type AccentPreset,
+  type LinkItem,
+  type ManualProjectConfig,
+} from '@config/site.config';
+import type { Crumb } from '@utils/nav';
 import { getBasePath, withBase } from '@utils/url';
-import SiteHeader from '@components/core/SiteHeader.astro';
-import SiteFooter from '@components/core/SiteFooter.astro';
+import AnnouncementBar from '@components/core/AnnouncementBar.astro';
+import CommandRail from '@components/core/CommandRail.astro';
+import MobileNav from '@components/core/MobileNav.astro';
 import SearchModal from '@components/core/SearchModal';
-import SmoothScroll from '@components/core/SmoothScroll';
+import SiteFooter from '@components/core/SiteFooter.astro';
+import WorkspaceBar from '@components/core/WorkspaceBar.astro';
 
 interface Props {
   title?: string;
   description?: string;
   ogImage?: string;
   accent?: AccentPreset;
-  showMobileDocsToggle?: boolean;
+  /** Breadcrumb trail after the site name */
+  crumbs?: Crumb[];
+  /** Version tag shown next to the breadcrumb */
+  version?: string;
+  engineVersions?: string[];
+  /** Primary action of the workspace bar */
+  cta?: LinkItem;
+  /** Manual being read (docs pages) */
+  manual?: ManualProjectConfig;
+  noindex?: boolean;
 }
 
 const {
@@ -20,176 +37,114 @@ const {
   description = siteConfig.site.description,
   ogImage = siteConfig.site.ogImage,
   accent = siteConfig.theme.accent,
-  showMobileDocsToggle = false,
+  crumbs = title ? [{ label: title }] : [],
+  version,
+  engineVersions,
+  cta,
+  manual,
+  noindex = false,
 } = Astro.props;
 
-const fullTitle = title
-  ? `${title} — ${siteConfig.site.name}`
-  : `${siteConfig.site.name} — ${siteConfig.site.tagline}`;
-
-const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin);
-const basePath = getBasePath();
+const { theme, features, site } = siteConfig;
+const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site.tagline}`;
+const origin = Astro.site ?? Astro.url.origin;
+const canonicalUrl = new URL(Astro.url.pathname, origin);
+const searchScopes = siteConfig.manuals.map(({ id, name }) => ({ id, name }));
 ---
 
 <!doctype html>
 <html
-  lang={siteConfig.site.lang}
-  data-theme={siteConfig.theme.defaultMode === 'light' ? 'light' : 'dark'}
+  lang={site.lang}
+  data-theme={theme.defaultMode === 'light' ? 'light' : 'dark'}
+  data-theme-mode={theme.defaultMode}
   data-accent={accent}
+  data-page-accent={accent}
+  data-copy-code-disabled={features.copyCode ? undefined : ''}
+  data-keyboard-nav={String(features.keyboardNav)}
+  data-smooth-scroll={String(features.smoothScroll)}
 >
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonicalUrl.href} />
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
     <meta name="generator" content={Astro.generator} />
 
-    <!-- Open Graph / Social Sharing -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl.href} />
-    {ogImage && <meta property="og:image" content={new URL(withBase(ogImage), Astro.site ?? Astro.url.origin).href} />}
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={fullTitle} />
-    <meta name="twitter:description" content={description} />
+    {ogImage && <meta property="og:image" content={new URL(withBase(ogImage), origin).href} />}
+    <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
 
-    <!-- Google Fonts: Inter (Display + UI + Body) & JetBrains Mono (Code) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..800;1,14..32,400..700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..700&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
 
-    <!-- Zero-flash theme initialization -->
-    <script is:inline define:vars={{ defaultMode: siteConfig.theme.defaultMode }}>
-      (function () {
-        try {
-          var saved = localStorage.getItem('ue-kit-theme');
-          var theme = saved;
-          if (!theme) {
-            if (defaultMode === 'system') {
-              theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-            } else {
-              theme = defaultMode;
-            }
-          }
-          document.documentElement.setAttribute('data-theme', theme);
-        } catch (e) {}
-      })();
-    </script>
+    <!-- Applies the saved theme and accent before first paint -->
+    {
+      theme.allowToggle && (
+        <script is:inline>
+          (function () {
+            var root = document.documentElement;
+            try {
+              var mode = localStorage.getItem('ue-kit-theme');
+              var accent = localStorage.getItem('ue-kit-accent');
+              if (mode) root.dataset.themeMode = mode;
+              if (accent) root.dataset.accent = accent;
+            } catch (e) {}
+            var m = root.dataset.themeMode;
+            root.dataset.theme =
+              m === 'system'
+                ? matchMedia('(prefers-color-scheme: light)').matches
+                  ? 'light'
+                  : 'dark'
+                : m;
+          })();
+        </script>
+      )
+    }
+    <noscript>
+      <style>
+        [data-reveal] {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style>
+    </noscript>
   </head>
   <body>
     <a href="#main-content" class="skip-link">Skip to content</a>
 
-    <div class="site-wrapper">
-      <SiteHeader showMobileDocsToggle={showMobileDocsToggle} />
+    <CommandRail />
 
-      <main id="main-content" class="main-content">
+    <div class="workspace">
+      <AnnouncementBar />
+      <MobileNav manual={manual} />
+      <WorkspaceBar crumbs={crumbs} version={version} engineVersions={engineVersions} cta={cta} />
+
+      <main id="main-content" tabindex="-1">
         <slot />
       </main>
 
       <SiteFooter />
     </div>
 
-    {siteConfig.features.search && <SearchModal client:idle basePath={basePath} />}
-    {siteConfig.features.smoothScroll && <SmoothScroll client:idle enabled={true} />}
-
     {
-      siteConfig.features.copyCode && (
-        <script>
-          const LANG_LABELS: Record<string, string> = {
-            cpp: 'C++',
-            'c++': 'C++',
-            csharp: 'C#',
-            cs: 'C#',
-            hlsl: 'HLSL',
-            glsl: 'GLSL',
-            ini: 'INI',
-            ts: 'TypeScript',
-            tsx: 'TSX',
-            js: 'JavaScript',
-            bash: 'Shell',
-            sh: 'Shell',
-            json: 'JSON',
-            mdx: 'MDX',
-            md: 'Markdown',
-            css: 'CSS',
-            diff: 'Diff',
-            text: 'Output',
-            plaintext: 'Text',
-          };
-
-          function enhanceCodeBlocks() {
-            const blocks = document.querySelectorAll<HTMLPreElement>('pre.astro-code');
-            blocks.forEach((pre) => {
-              if (pre.parentElement?.classList.contains('code-wrapper')) return;
-
-              const lang = (pre.getAttribute('data-language') || 'text').toLowerCase();
-              const filename = pre.getAttribute('data-title');
-
-              const wrapper = document.createElement('div');
-              wrapper.className = 'code-wrapper';
-
-              const header = document.createElement('div');
-              header.className = 'code-header';
-
-              const left = document.createElement('div');
-              left.className = 'code-header-left';
-
-              const pill = document.createElement('span');
-              pill.className = 'code-lang-pill';
-              pill.setAttribute('data-lang', lang);
-
-              const dot = document.createElement('span');
-              dot.className = 'code-lang-dot';
-              pill.appendChild(dot);
-              pill.appendChild(document.createTextNode(LANG_LABELS[lang] || lang.toUpperCase()));
-              left.appendChild(pill);
-
-              if (filename) {
-                const fileSpan = document.createElement('span');
-                fileSpan.className = 'code-filename';
-                fileSpan.textContent = filename;
-                left.appendChild(fileSpan);
-              }
-
-              const btn = document.createElement('button');
-              btn.type = 'button';
-              btn.className = 'code-copy-btn';
-              btn.textContent = 'Copy';
-              btn.setAttribute('aria-label', 'Copy code to clipboard');
-
-              btn.addEventListener('click', async () => {
-                const code = pre.querySelector('code')?.textContent || pre.textContent || '';
-                try {
-                  await navigator.clipboard.writeText(code);
-                  btn.textContent = 'Copied';
-                  btn.setAttribute('data-copied', 'true');
-                  window.setTimeout(() => {
-                    btn.textContent = 'Copy';
-                    btn.removeAttribute('data-copied');
-                  }, 1800);
-                } catch {
-                  btn.textContent = 'Error';
-                }
-              });
-
-              header.appendChild(left);
-              header.appendChild(btn);
-
-              pre.parentNode?.insertBefore(wrapper, pre);
-              wrapper.appendChild(header);
-              wrapper.appendChild(pre);
-            });
-          }
-
-          enhanceCodeBlocks();
-        </script>
+      features.search && (
+        <SearchModal client:idle basePath={getBasePath()} scopes={searchScopes} activeScope={manual?.id} />
       )
     }
+
+    <script>
+      import '../scripts/shell';
+    </script>
   </body>
 </html>

@@ -21,7 +21,8 @@ const OFFSETS: Record<NonNullable<RevealProps['direction']>, { x: number; y: num
 
 /**
  * Declarative viewport-triggered entrance animation powered by Motion.
- * Automatically degrades to instant render when `prefers-reduced-motion` is enabled.
+ * Content shows instantly with `prefers-reduced-motion` and without JavaScript
+ * (the `[data-reveal]` rule in BaseLayout).
  */
 export default function Reveal({
   children,
@@ -35,18 +36,11 @@ export default function Reveal({
   const prefersReduced = useReducedMotion();
   const offset = OFFSETS[direction];
 
-  if (prefersReduced) {
-    return <div className={className}>{children}</div>;
-  }
-
   return (
     <motion.div
       className={className}
-      initial={{
-        opacity: 0,
-        x: offset.x * distance,
-        y: offset.y * distance,
-      }}
+      data-reveal
+      initial={prefersReduced ? false : { opacity: 0, x: offset.x * distance, y: offset.y * distance }}
       whileInView={{
         opacity: 1,
         x: 0,
@@ -54,8 +48,8 @@ export default function Reveal({
       }}
       viewport={{ once, amount: 0.16 }}
       transition={{
-        duration,
-        delay,
+        duration: prefersReduced ? 0 : duration,
+        delay: prefersReduced ? 0 : delay,
         ease: [0.22, 1, 0.36, 1],
       }}
     >

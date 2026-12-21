@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { MoveHorizontal } from 'lucide-react';
+import WindowDots from '@components/ui/WindowDots';
 import { withBase } from '@utils/url';
 
 export interface ImageCompareProps {
@@ -46,6 +47,7 @@ export default function ImageCompare({
   }, []);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     setDragging(true);
     updateFromClientX(e.clientX);
@@ -61,40 +63,40 @@ export default function ImageCompare({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      setPosition((p) => Math.max(0, p - 4));
-    } else if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      setPosition((p) => Math.min(100, p + 4));
-    }
+    const step = e.shiftKey ? 10 : 4;
+    const next = {
+      ArrowLeft: position - step,
+      ArrowDown: position - step,
+      ArrowRight: position + step,
+      ArrowUp: position + step,
+      Home: 0,
+      End: 100,
+    }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    setPosition(Math.min(100, Math.max(0, next)));
   };
 
   return (
-    <figure className="media-frame">
+    <figure className="frame kit-block">
       {windowTitle && (
-        <div className="media-chrome">
-          <span className="media-dots" aria-hidden="true">
-            <span className="media-dot" />
-            <span className="media-dot" />
-            <span className="media-dot" />
-          </span>
-          <span>{windowTitle}</span>
-          <span style={{ fontSize: '0.74rem', fontVariantNumeric: 'tabular-nums', color: 'var(--text-muted)' }}>
-            {Math.round(position)}%
-          </span>
+        <div className="frame-head">
+          <WindowDots />
+          <span className="frame-title">{windowTitle}</span>
+          <code className="frame-meta">{Math.round(position)}%</code>
         </div>
       )}
 
       <div
         ref={boxRef}
-        className="compare-box"
+        className="compare"
         role="slider"
         tabIndex={0}
         aria-label="Before and after image comparison slider"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(position)}
+        aria-valuetext={`${Math.round(position)}% ${beforeLabel}`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -104,25 +106,26 @@ export default function ImageCompare({
         <img
           src={withBase(afterSrc)}
           alt={afterAlt}
-          className="compare-img"
+          draggable={false}
           loading="lazy"
           decoding="async"
         />
 
         <div
-          className="compare-before-wrap"
+          className="compare-before"
           style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
         >
           <img
             src={withBase(beforeSrc)}
             alt={beforeAlt}
+            draggable={false}
             loading="lazy"
             decoding="async"
           />
         </div>
 
-        <span className="compare-label compare-label-left">{beforeLabel}</span>
-        <span className="compare-label compare-label-right">{afterLabel}</span>
+        <span className="compare-label" data-side="before">{beforeLabel}</span>
+        <span className="compare-label" data-side="after">{afterLabel}</span>
 
         <div className="compare-divider" style={{ left: `${position}%` }}>
           <div className="compare-handle" aria-hidden="true">
@@ -131,7 +134,7 @@ export default function ImageCompare({
         </div>
       </div>
 
-      {caption && <figcaption className="media-caption">{caption}</figcaption>}
+      {caption && <figcaption className="frame-caption">{caption}</figcaption>}
     </figure>
   );
 }

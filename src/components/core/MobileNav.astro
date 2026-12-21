@@ -1,0 +1,74 @@
+---
+/** Mobile top bar + slide-over drawer (native <dialog>: focus trap and Esc included). */
+import { siteConfig, type ManualProjectConfig } from '@config/site.config';
+import { getNavItems, isNavItemActive } from '@utils/nav';
+import { withBase } from '@utils/url';
+import AppearancePanel from './AppearancePanel.astro';
+import BrandMark from './BrandMark.astro';
+import Icon from './Icon.astro';
+import DocsNav from '@components/docs-shell/DocsNav.astro';
+
+interface Props {
+  /** Manual being read; the drawer then lists its sections */
+  manual?: ManualProjectConfig;
+}
+
+const { manual } = Astro.props;
+const pathname = Astro.url.pathname;
+---
+
+<header class="mobile-bar mobile-only">
+  <a href={withBase('/')} class="mobile-brand">
+    <BrandMark />
+    <span>{manual?.name ?? siteConfig.site.name}</span>
+  </a>
+  {
+    siteConfig.features.search && (
+      <button type="button" class="icon-btn" aria-label="Search" data-open-search>
+        <Icon name="search" size={17} />
+      </button>
+    )
+  }
+  <button type="button" class="icon-btn" aria-label="Open navigation" aria-haspopup="dialog" data-open-dialog="nav-drawer">
+    <Icon name="menu" size={17} />
+  </button>
+</header>
+
+<dialog id="nav-drawer" class="drawer" aria-label="Navigation" data-lenis-prevent>
+  <div class="drawer-head">
+    <span class="mobile-brand">
+      <BrandMark />
+      <span>{siteConfig.site.name}</span>
+    </span>
+    <button type="button" class="icon-btn" aria-label="Close navigation" data-close-dialog>
+      <Icon name="close" size={16} />
+    </button>
+  </div>
+
+  <nav class="segmented drawer-tabs" aria-label="Primary">
+    {
+      getNavItems().map((item) => (
+        <a
+          href={withBase(item.href)}
+          aria-current={isNavItemActive(pathname, item) ? 'page' : undefined}
+          target={item.external ? '_blank' : undefined}
+          rel={item.external ? 'noopener noreferrer' : undefined}
+        >
+          {item.shortLabel ?? item.label}
+        </a>
+      ))
+    }
+  </nav>
+
+  <div class="drawer-body">
+    <DocsNav manualId={manual?.id} />
+  </div>
+
+  {
+    siteConfig.theme.allowToggle && (
+      <div class="drawer-foot">
+        <AppearancePanel />
+      </div>
+    )
+  }
+</dialog>

@@ -1,71 +1,212 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '@layouts/BaseLayout.astro';
+import { siteConfig } from '@config/site.config';
+import { formatDate } from '@utils/docs';
 
+const byVersion = (a: string, b: string) => b.localeCompare(a, 'en', { numeric: true });
 const entries = (await getCollection('changelog')).sort(
-  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+  (a, b) =>
+    b.data.date.getTime() - a.data.date.getTime() || byVersion(a.data.version, b.data.version)
+);
+const releases = await Promise.all(
+  entries.map(async (entry) => ({ ...entry, Content: (await render(entry)).Content }))
 );
 
-const rendered = await Promise.all(
-  entries.map(async (entry) => ({
-    entry,
-    ...(await render(entry)),
-  }))
-);
+const tagLabels = {
+  release: 'Initial release',
+  feature: 'Feature release',
+  fix: 'Bug fixes',
+  breaking: 'Breaking changes',
+};
+
+/** Splits `code` spans out of a plain changelog line. */
+const inline = (text: string) => text.split('`').map((part, idx) => ({ part, code: idx % 2 === 1 }));
+
+const repo = siteConfig.engine.repositoryUrl?.replace(/\/+$/, '');
 ---
 
-<BaseLayout title="Changelog" description="Version history, engine compatibility updates, and release notes.">
-  <section style="padding:clamp(4rem,7vw,6rem) 0 6.5rem;">
-    <div class="container" style="max-width:860px;">
-      <header style="margin-bottom:3.5rem;padding-bottom:2rem;border-bottom:1px solid var(--border-subtle);">
-        <p style="font-size:0.76rem;font-weight:650;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent);margin-bottom:0.7rem;">
-          Release History
-        </p>
-        <h1 style="font-size:var(--text-3xl);margin-bottom:0.85rem;">Changelog</h1>
-        <p style="color:var(--text-secondary);max-width:60ch;line-height:1.7;">
-          Publish plugin releases, Unreal Engine version migrations, and bug fixes by adding
-          Markdown/MDX files inside <code>src/content/changelog/</code>.
-        </p>
-      </header>
+<BaseLayout
+  title="Changelog"
+  description="Version history, engine compatibility updates and release notes."
+  cta={repo ? { label: 'GitHub releases', href: `${repo}/releases`, external: true } : undefined}
+>
+  <div class="container page timeline">
+    <header>
+      <p class="eyebrow">Release history</p>
+      <h1>Changelog</h1>
+    </header>
 
-      <div style="display:flex;flex-direction:column;gap:2.5rem;">
-        {
-          rendered.map(({ entry, Content }) => (
-            <article class="surface-card" style="padding:clamp(1.65rem,3.5vw,2.35rem);">
-              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.85rem;margin-bottom:1rem;">
-                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;">
-                  <span class="compat-tag" data-tone="accent">
-                    v{entry.data.version}
-                  </span>
-                  <span class="compat-tag">{entry.data.tag}</span>
-                  {entry.data.engineVersions.map((ver) => (
-                    <span class="compat-tag">{ver}</span>
-                  ))}
-                </div>
-                <time
-                  datetime={entry.data.date.toISOString()}
-                  style="font-size:0.8rem;font-weight:500;color:var(--text-muted);"
-                >
-                  {entry.data.date.toLocaleDateString('en-US', {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric',
-                  })}
-                </time>
-              </div>
+    {
+      releases.map(({ data, body, Content }) => (
+        <article id={`v${data.version}`} class="release" data-pagefind-body>
+          <div class="release-info">
+            <a href={`#v${data.version}`} class="release-version">
+              v{data.version}
+            </a>
+            <time datetime={data.date.toISOString().slice(0, 10)}>{formatDate(data.date)}</time>
+            <p>{tagLabels[data.tag]}</p>
+            <div class="release-engines">
+              {data.engineVersions.map((version) => (
+                <span class="tag">{version}</span>
+              ))}
+            </div>
+          </div>
 
-              <h2 style="font-size:var(--text-xl);margin-bottom:0.6rem;">{entry.data.title}</h2>
-              <p style="color:var(--text-secondary);font-size:var(--text-sm);line-height:1.65;margin-bottom:1.5rem;">
-                {entry.data.summary}
-              </p>
-
+          <div class="release-card">
+            <h2>{data.title}</h2>
+            <p>{data.summary}</p>
+            {data.changes.length > 0 && (
+              <ul>
+                {data.changes.map((change) => (
+                  <li>
+                    <span class="change" data-type={change.type} data-pagefind-ignore>
+                      {change.type}
+                    </span>
+                    <span>
+                      {inline(change.text).map(({ part, code }) =>
+                        code ? <code class="inline-code">{part}</code> : part
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {body?.trim() && (
               <div class="prose">
                 <Content />
               </div>
-            </article>
-          ))
-        }
-      </div>
-    </div>
-  </section>
+            )}
+          </div>
+        </article>
+      ))
+    }
+  </div>
 </BaseLayout>
+
+<style>
+  .timeline {
+    max-width: 1080px;
+    display: grid;
+    gap: 40px;
+  }
+  .release {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    gap: 40px;
+    scroll-margin-top: calc(var(--sticky-top) + 24px);
+  }
+  .release-info {
+    position: sticky;
+    top: calc(var(--sticky-top) + 24px);
+    align-self: start;
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+    font-size: var(--text-sm);
+    line-height: 20px;
+  }
+  .release-info p {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+  .release-version {
+    padding: 4px 10px;
+    border: 1px solid var(--accent-border);
+    border-radius: 5px;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-weight: 500;
+  }
+  .release-engines {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 4px;
+  }
+  .release-card {
+    padding: 26px 30px;
+    border: 1px solid var(--border-default);
+    border-radius: 12px;
+    background: var(--bg-surface);
+  }
+  .release-card h2 {
+    font-size: 1.25rem;
+    line-height: 26px;
+    letter-spacing: -0.016em;
+  }
+  .release-card > p {
+    margin-top: 8px;
+    color: var(--text-secondary);
+  }
+  .release-card > ul {
+    display: grid;
+    gap: 11px;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-subtle);
+    list-style: none;
+  }
+  .release-card li {
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 16px;
+    color: var(--text-secondary);
+  }
+  .release-card .prose {
+    margin-top: 20px;
+    font-size: var(--text-md);
+  }
+  .change {
+    align-self: start;
+    padding: 2px 0;
+    border-radius: var(--radius-xs);
+    font-size: var(--text-2xs);
+    line-height: 18px;
+    font-weight: 600;
+    text-align: center;
+    text-transform: capitalize;
+    color: var(--status-info);
+    background: var(--status-info-bg);
+  }
+  .change[data-type='added'] {
+    color: var(--status-tip);
+    background: var(--status-tip-bg);
+  }
+  .change[data-type='fixed'] {
+    color: var(--status-warn);
+    background: var(--status-warn-bg);
+  }
+  .change[data-type='removed'] {
+    color: var(--status-danger);
+    background: var(--status-danger-bg);
+  }
+  @media (max-width: 760px) {
+    .release {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+    .release-info {
+      position: static;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+    }
+    .release-engines {
+      margin-top: 0;
+    }
+    .release-card {
+      padding: 20px;
+    }
+    .release-card li {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 5px;
+    }
+    .change {
+      justify-self: start;
+      padding-inline: 8px;
+    }
+  }
+</style>

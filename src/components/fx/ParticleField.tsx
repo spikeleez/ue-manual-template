@@ -28,12 +28,9 @@ interface Particle {
   phase: number;
 }
 
-function readAccentColor(fallback: string): string {
-  if (typeof window === 'undefined') return fallback;
-  const computed = getComputedStyle(document.documentElement)
-    .getPropertyValue('--accent')
-    .trim();
-  return computed || fallback;
+/** Read from the canvas, not the root: a parent `data-accent` may override the page accent. */
+function readAccentColor(canvas: HTMLCanvasElement): string {
+  return getComputedStyle(canvas).getPropertyValue('--accent').trim() || '#f0a83a';
 }
 
 /**
@@ -64,7 +61,7 @@ export default function ParticleField({
     let isVisible = true;
     let width = 0;
     let height = 0;
-    let activeColor = color || readAccentColor('#f0a83a');
+    let activeColor = color || readAccentColor(canvas);
     const pointer = { x: -9999, y: -9999, active: false };
     let particles: Particle[] = [];
 
@@ -115,6 +112,8 @@ export default function ParticleField({
       const scaleFactor = Math.min(1.3, Math.max(0.45, (width * height) / (1280 * 520)));
       const targetCount = Math.max(12, Math.round(density * scaleFactor));
       particles = Array.from({ length: targetCount }, () => createParticle(true));
+      // Resizing clears the canvas, and with reduced motion nothing else repaints it
+      if (reducedMotion) drawFrame(0, false);
     };
 
     const drawFrame = (time: number, animate: boolean) => {
@@ -195,6 +194,13 @@ export default function ParticleField({
       rafId = window.requestAnimationFrame(tick);
     };
 
+    const start = () => {
+      window.cancelAnimationFrame(rafId);
+      if (isVisible && !document.hidden && !reducedMotion) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
     const onPointerMove = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
       pointer.x = e.clientX - rect.left;
@@ -210,16 +216,15 @@ export default function ParticleField({
     const observer = new IntersectionObserver(
       (entries) => {
         isVisible = Boolean(entries[0]?.isIntersecting);
-        if (isVisible && !reducedMotion) {
-          window.cancelAnimationFrame(rafId);
-          rafId = window.requestAnimationFrame(tick);
-        }
+        start();
       },
       { threshold: 0.02 }
     );
 
     const themeObserver = new MutationObserver(() => {
-      if (!color) activeColor = readAccentColor('#f0a83a');
+      if (color) return;
+      activeColor = readAccentColor(canvas);
+      if (reducedMotion) drawFrame(0, false);
     });
 
     resize();
@@ -235,16 +240,15 @@ export default function ParticleField({
       window.addEventListener('pointerleave', onPointerLeave, { passive: true });
     }
 
-    if (reducedMotion) {
-      drawFrame(0, false);
-    } else {
-      rafId = window.requestAnimationFrame(tick);
-    }
+    // The loop stops itself in a background tab, so it has to be restarted here
+    document.addEventListener('visibilitychange', start);
+    start();
 
     return () => {
       window.cancelAnimationFrame(rafId);
       observer.disconnect();
       themeObserver.disconnect();
+      document.removeEventListener('visibilitychange', start);
       window.removeEventListener('resize', resize);
       if (interactive) {
         window.removeEventListener('pointermove', onPointerMove);

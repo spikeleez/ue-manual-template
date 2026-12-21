@@ -17,7 +17,9 @@ Every global behavior in this template is controlled from `src/config/site.confi
 export const siteConfig: SiteConfig = {
   site: {
     name: 'My Unreal Plugin',
+    mark: 'MP', // 1–3 characters for the brand mark, or set `logoSrc`
     badge: 'v2.4',
+    hubLabel: 'Plugin Hub', // name of the /hub catalog
     tagline: 'Real-Time Procedural Environments for Unreal Engine 5',
     description: 'Official documentation and API reference.',
     lang: 'en',
@@ -42,6 +44,8 @@ export const siteConfig: SiteConfig = {
     prevNext: true,
     copyCode: true,
     scrollProgress: true,
+    keyboardNav: true,
+    devConsole: true,
   },
 };
 ```
@@ -55,7 +59,7 @@ export const siteConfig: SiteConfig = {
       name: 'smoothScroll',
       type: 'boolean',
       default: 'true',
-      description: 'Enables Lenis smooth wheel scrolling synchronized with GSAP ScrollTrigger. Always auto-disabled under prefers-reduced-motion.',
+      description: 'Enables Lenis smooth wheel scrolling. Always disabled under prefers-reduced-motion.',
     },
     {
       name: 'particles',
@@ -67,7 +71,7 @@ export const siteConfig: SiteConfig = {
       name: 'search',
       type: 'boolean',
       default: 'true',
-      description: 'Mounts the Cmd/Ctrl+K static search modal backed by Pagefind in production and /search-index.json in dev.',
+      description: 'Mounts the Cmd/Ctrl+K search palette, scoped per manual. Uses Pagefind in production and /search-index.json in dev.',
     },
     {
       name: 'toc',
@@ -85,16 +89,72 @@ export const siteConfig: SiteConfig = {
       name: 'copyCode',
       type: 'boolean',
       default: 'true',
-      description: 'Automatically attaches one-click Copy buttons to all Markdown/MDX Shiki code blocks.',
+      description: 'Shows the Copy button on Markdown/MDX code windows.',
     },
     {
       name: 'scrollProgress',
       type: 'boolean',
       default: 'true',
-      description: 'Displays a subtle 2px reading progress bar beneath the header on documentation pages.',
+      description: 'Displays a 2px reading progress bar under the workspace bar on documentation pages.',
+    },
+    {
+      name: 'keyboardNav',
+      type: 'boolean',
+      default: 'true',
+      description: 'Press / to search, or G and then a letter to jump to a rail destination.',
+    },
+    {
+      name: 'devConsole',
+      type: 'boolean',
+      default: 'true',
+      description: 'Publishes /dev, a static helper that drafts config snippets. Set to false to remove the route and its rail icon.',
     },
   ]}
 />
+
+## Navigation
+
+Each `nav` entry is a destination in the command rail on desktop and in the drawer on mobile:
+
+```ts title="src/config/site.config.ts"
+nav: [
+  { label: 'Home', href: '/', icon: 'home', shortcut: 'g' },
+  {
+    label: 'Documentation',
+    shortLabel: 'Docs',          // used in the mobile drawer
+    href: '/docs/getting-started',
+    match: '/docs',              // path prefix that marks it active
+    icon: 'book',                // add more in src/config/icons.ts
+    shortcut: 'd',               // press G, then D
+  },
+],
+```
+
+Entries with `requires: 'hub'` hide themselves when only one manual is registered.
+
+## Manuals
+
+One entry in `manuals` builds a single-plugin site. Two or more turn on the `/hub` catalog and the manual switcher:
+
+```ts title="src/config/site.config.ts"
+manuals: [
+  {
+    id: 'lumenforge',            // referenced by `manual` in frontmatter
+    name: 'LumenForge GI',
+    tagline: 'Real-time global illumination for stylized worlds.',
+    category: 'Rendering',
+    version: '1.2.0',
+    status: 'stable',
+    engineVersions: ['UE 5.4', 'UE 5.5'],
+    entryHref: '/docs/lumenforge/install',
+    accent: 'cobalt',
+  },
+],
+```
+
+## Announcement Banner
+
+Set `announcement.enabled` to show a dismissible banner on every page. Change its `id` when the message changes, so readers who closed the previous one see it again. The Dev Console (`/dev`) previews it and writes the snippet for you.
 
 ## Frontmatter Reference for Docs
 
@@ -114,6 +174,12 @@ Every `.md` or `.mdx` file in `src/content/docs/` is schema-validated by `src/co
       type: 'string',
       required: true,
       description: 'Short summary rendered below the title and in SEO / Open Graph meta tags.',
+    },
+    {
+      name: 'manual',
+      type: 'string',
+      default: 'first manual',
+      description: 'ID of the manual this page belongs to, from siteConfig.manuals.',
     },
     {
       name: 'section',
@@ -147,7 +213,7 @@ Every `.md` or `.mdx` file in `src/content/docs/` is schema-validated by `src/co
       name: 'draft',
       type: 'boolean',
       default: 'false',
-      description: 'Excludes the document from sidebar navigation and static production output.',
+      description: 'Keeps the page out of the site, the sidebar and search.',
     },
   ]}
 />

@@ -3,12 +3,19 @@ import type { MarkdownHeading } from 'astro';
 import BaseLayout from './BaseLayout.astro';
 import { siteConfig } from '@config/site.config';
 import {
+  formatDate,
+  getDocManualId,
   getDocsNavigation,
+  getEditUrl,
   getManualConfig,
   getPrevNextDocs,
   type DocEntry,
 } from '@utils/docs';
-import { isActivePath, withBase } from '@utils/url';
+import { formatEngineRange, isHubMode } from '@utils/nav';
+import { withBase } from '@utils/url';
+import Icon from '@components/core/Icon.astro';
+import DocsNav from '@components/docs-shell/DocsNav.astro';
+import Toc from '@components/docs-shell/Toc.astro';
 
 interface Props {
   doc: DocEntry;
@@ -16,162 +23,129 @@ interface Props {
 }
 
 const { doc, headings } = Astro.props;
-const activeManual = getManualConfig(doc.data.manual);
-const { groups } = await getDocsNavigation(activeManual?.id);
-const { prev, next } = siteConfig.features.prevNext
-  ? await getPrevNextDocs(doc.id, activeManual?.id)
+const { features, engine, theme } = siteConfig;
+const manual = getManualConfig(getDocManualId(doc));
+const { groups } = await getDocsNavigation(manual?.id);
+const { prev, next } = features.prevNext
+  ? await getPrevNextDocs(doc.id, manual?.id)
   : { prev: null, next: null };
 
-const hasMultipleManuals = siteConfig.manuals.length > 1;
-const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
-const showToc = siteConfig.features.toc && !doc.data.hideToc && tocHeadings.length > 0;
-const currentPath = Astro.url.pathname;
+const section = groups.find((group) => group.id === doc.data.section)?.label ?? doc.data.section;
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const showToc = features.toc && !doc.data.hideToc && tocHeadings.length > 0;
+const accent = manual?.accent ?? theme.accent;
+const engineVersions = doc.data.engineVersions ?? manual?.engineVersions ?? engine.versions;
 
-const currentGroup = groups.find((g) => g.id === doc.data.section);
-const sectionLabel = currentGroup?.label || doc.data.section;
-const editUrl = siteConfig.engine.editDocsBaseUrl
-  ? `${siteConfig.engine.editDocsBaseUrl.replace(/\/+$/, '')}/${doc.id}.mdx`
+const editUrl = getEditUrl(doc);
+const issueUrl = engine.repositoryUrl
+  ? `${engine.repositoryUrl.replace(/\/+$/, '')}/issues/new?title=${encodeURIComponent(`Docs: ${doc.data.title}`)}`
   : undefined;
+// Escaped so a literal "</script>" in the page can never close the JSON tag early
+const markdownSource = JSON.stringify(`# ${doc.data.title}\n\n${doc.data.description}\n\n${doc.body ?? ''}`)
+  .replaceAll('<', '\\u003c');
+
+const crumbs = [
+  ...(isHubMode && manual && manual.name !== siteConfig.site.name
+    ? [{ label: manual.name, href: manual.entryHref }]
+    : []),
+  { label: doc.data.title },
+];
 ---
 
 <BaseLayout
   title={doc.data.title}
   description={doc.data.description}
-  accent={activeManual?.accent || siteConfig.theme.accent}
-  showMobileDocsToggle={true}
+  accent={accent}
+  crumbs={crumbs}
+  engineVersions={engineVersions}
+  manual={manual}
+  cta={editUrl ? { label: 'Edit on GitHub', href: editUrl, external: true } : undefined}
 >
   {
-    siteConfig.features.scrollProgress && (
+    features.scrollProgress && (
       <div class="reading-progress" aria-hidden="true">
-        <div id="reading-progress-bar" class="reading-progress-bar" />
+        <span id="reading-progress" />
       </div>
     )
   }
 
-  <div class="docs-shell" data-has-toc={String(showToc)}>
-    <aside id="docs-sidebar" class="docs-sidebar" aria-label="Documentation sections">
-      {
-        hasMultipleManuals && activeManual && (
-          <div class="manual-switcher">
-            <label for="manual-select" class="manual-switcher-label">
-              Active Manual
-            </label>
-            <select
-              id="manual-select"
-              class="manual-switcher-select"
-              aria-label="Switch active documentation manual"
-            >
-              {siteConfig.manuals.map((manual) => (
-                <option
-                  value={withBase(manual.entryHref)}
-                  selected={manual.id === activeManual.id}
-                >
-                  {manual.name} (v{manual.version})
-                </option>
-              ))}
-            </select>
-            <a href={withBase('/hub')} class="manual-hub-link">
-              All Manuals in Hub →
-            </a>
-          </div>
-        )
-      }
+  <div class="docs-subbar mobile-only">
+    <span>{section} / <strong>{doc.data.title}</strong></span>
+    {
+      showToc && (
+        <button type="button" aria-haspopup="dialog" data-open-dialog="toc-sheet">
+          On this page
+          <Icon name="chevron" size={13} />
+        </button>
+      )
+    }
+  </div>
 
-      <nav>
-        {
-          groups.map((group) => (
-            <div class="sidebar-section">
-              <div class="sidebar-heading">{group.label}</div>
-              <ul class="sidebar-list">
-                {group.items.map((item) => (
-                  <li>
-                    <a
-                      href={withBase(item.slug)}
-                      class="sidebar-link"
-                      data-active={isActivePath(currentPath, item.slug)}
-                    >
-                      <span>{item.title}</span>
-                      {item.badge && <span class="sidebar-badge">{item.badge}</span>}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))
-        }
-      </nav>
+  <div class="docs-shell">
+    <aside class="docs-sidebar desktop-only" data-lenis-prevent>
+      <DocsNav manualId={manual?.id} />
     </aside>
 
-    <article class="docs-article-wrap" data-pagefind-body>
-      <header class="doc-header">
-        <div class="doc-eyebrow">{sectionLabel}</div>
-        <h1 class="doc-title" data-pagefind-meta="title">{doc.data.title}</h1>
-        <p class="doc-lead">{doc.data.description}</p>
-
-        {
-          (doc.data.engineVersions?.length || doc.data.badge) && (
-            <div class="compat-strip" style="margin-top:1.1rem;margin-bottom:0;">
-              {doc.data.badge && (
-                <span class="compat-tag" data-tone="accent">
-                  {doc.data.badge}
-                </span>
-              )}
-              {doc.data.engineVersions?.map((ver) => (
-                <span class="compat-tag">{ver}</span>
-              ))}
-            </div>
-          )
-        }
-      </header>
-
-      <div class="prose">
-        <slot />
-      </div>
-
-      <div class="doc-footer-meta">
-        <div>
+    <article class="docs-article">
+      <div
+        data-pagefind-body
+        data-pagefind-filter={manual ? `manual:${manual.id}` : undefined}
+      >
+        <header class="doc-header">
+          <p class="eyebrow" data-pagefind-ignore>
+            {section}{isHubMode && manual ? ` · ${manual.name}` : ''}
+          </p>
+          <h1 data-pagefind-meta="title">{doc.data.title}</h1>
+          <p class="lead">{doc.data.description}</p>
+          <span hidden data-pagefind-ignore data-pagefind-meta="section">{section}</span>
           {
-            doc.data.updatedAt && (
-              <span>
-                Last updated{' '}
-                <time datetime={doc.data.updatedAt.toISOString()}>
-                  {doc.data.updatedAt.toLocaleDateString('en-US', {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric',
-                  })}
-                </time>
-              </span>
+            (doc.data.engineVersions?.length || doc.data.badge) && (
+              <div class="compat" data-pagefind-ignore>
+                {doc.data.badge && <span class="chip chip-accent">{doc.data.badge}</span>}
+                {doc.data.engineVersions?.map((ver) => <span class="chip">{ver}</span>)}
+              </div>
             )
           }
+        </header>
+
+        <div class="prose">
+          <slot />
         </div>
+      </div>
+
+      <footer class="doc-footer">
+        {
+          doc.data.updatedAt && (
+            <p>
+              Last updated{' '}
+              <time datetime={doc.data.updatedAt.toISOString().slice(0, 10)}>
+                {formatDate(doc.data.updatedAt)}
+              </time>
+            </p>
+          )
+        }
         {
           editUrl && (
-            <a
-              href={editUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              style="color:var(--text-secondary);text-decoration:underline;text-underline-offset:3px;"
-            >
+            <a href={editUrl} class="mobile-only" target="_blank" rel="noopener noreferrer">
               Edit this page on GitHub
             </a>
           )
         }
-      </div>
+      </footer>
 
       {
         (prev || next) && (
-          <nav class="doc-pagination" aria-label="Documentation pagination">
+          <nav class="doc-pager" aria-label="Previous and next pages">
             {prev && (
-              <a href={withBase(prev.slug)} class="doc-page-card">
-                <span class="doc-page-dir">← Previous</span>
-                <span class="doc-page-title">{prev.title}</span>
+              <a href={withBase(prev.slug)} rel="prev">
+                <small>← Previous</small>
+                <strong>{prev.title}</strong>
               </a>
             )}
             {next && (
-              <a href={withBase(next.slug)} class="doc-page-card" data-align="right">
-                <span class="doc-page-dir">Next →</span>
-                <span class="doc-page-title">{next.title}</span>
+              <a href={withBase(next.slug)} rel="next" data-next>
+                <small>Next →</small>
+                <strong>{next.title}</strong>
               </a>
             )}
           </nav>
@@ -179,78 +153,120 @@ const editUrl = siteConfig.engine.editDocsBaseUrl
       }
     </article>
 
-    {
-      showToc && (
-        <aside class="docs-toc" aria-label="On this page">
-          <div class="toc-title">On This Page</div>
-          <ul class="toc-list">
-            {tocHeadings.map((heading) => (
-              <li>
-                <a
-                  href={`#${heading.slug}`}
-                  class="toc-link"
-                  data-depth={heading.depth}
-                  data-toc-target={heading.slug}
-                >
-                  {heading.text}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </aside>
-      )
-    }
+    <aside class="inspector desktop-only" aria-label="Page tools" data-lenis-prevent>
+      {
+        showToc && (
+          <nav aria-label="On this page">
+            <h2 class="docs-nav-label">On this page</h2>
+            <Toc headings={tocHeadings} />
+          </nav>
+        )
+      }
+
+      {
+        manual && (
+          <dl class="inspector-card">
+            <div>
+              <dt>Manual</dt>
+              <dd>{manual.name}</dd>
+            </div>
+            <div>
+              <dt>Version</dt>
+              <dd>
+                v{manual.version}
+                {manual.status ? ` · ${manual.status}` : ''}
+              </dd>
+            </div>
+            <div>
+              <dt>Engine</dt>
+              <dd>{formatEngineRange(engineVersions)}</dd>
+            </div>
+          </dl>
+        )
+      }
+
+      <div class="inspector-actions">
+        <button type="button" data-copy-source="page-source">
+          <Icon name="copy" size={14} />
+          <span data-label>Copy page as Markdown</span>
+        </button>
+        {
+          editUrl && (
+            <a href={editUrl} target="_blank" rel="noopener noreferrer">
+              <Icon name="edit" size={14} />
+              Edit page on GitHub
+            </a>
+          )
+        }
+        {
+          issueUrl && (
+            <a href={issueUrl} target="_blank" rel="noopener noreferrer">
+              <Icon name="flag" size={14} />
+              Report an issue
+            </a>
+          )
+        }
+      </div>
+    </aside>
   </div>
 
+  {
+    showToc && (
+      <dialog id="toc-sheet" class="sheet" aria-label="On this page" data-lenis-prevent>
+        <div class="sheet-head">
+          <h2 class="docs-nav-label">On this page</h2>
+          <button type="button" class="icon-btn" aria-label="Close" data-close-dialog>
+            <Icon name="close" size={16} />
+          </button>
+        </div>
+        <Toc headings={tocHeadings} />
+      </dialog>
+    )
+  }
+
+  <script id="page-source" type="application/json" set:html={markdownSource} />
+
   <script>
-    // Multi-manual switcher
-    const manualSelect = document.getElementById('manual-select') as HTMLSelectElement | null;
-    manualSelect?.addEventListener('change', () => {
-      if (manualSelect.value) {
-        window.location.href = manualSelect.value;
-      }
-    });
+    const bar = document.getElementById('reading-progress');
+    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc]'));
+    const headings = [...new Set(links.map((link) => link.dataset.toc ?? ''))]
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+    let activeId = '';
+    let queued = false;
 
-    // Reading progress bar
-    const progressBar = document.getElementById('reading-progress-bar');
-    if (progressBar) {
-      const updateProgress = () => {
-        const scrollTop = window.scrollY;
-        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-        const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, scrollTop / maxScroll)) : 0;
-        progressBar.style.transform = `scaleX(${ratio})`;
-      };
-      updateProgress();
-      window.addEventListener('scroll', updateProgress, { passive: true });
-      window.addEventListener('resize', updateProgress, { passive: true });
-    }
+    const update = () => {
+      queued = false;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (bar) bar.style.transform = `scaleX(${max > 0 ? Math.min(1, window.scrollY / max) : 0})`;
 
-    // Active ToC heading tracker
-    const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-target]'));
-    if (tocLinks.length > 0) {
-      const headingEls = tocLinks
-        .map((link) => document.getElementById(link.dataset.tocTarget || ''))
-        .filter((el): el is HTMLElement => Boolean(el));
+      // Last heading above the reading line; the final one once the page bottoms out
+      const atEnd = max > 0 && window.scrollY >= max - 2;
+      const current = atEnd
+        ? headings.at(-1)
+        : (headings.findLast((el) => el.getBoundingClientRect().top <= 140) ?? headings[0]);
+      if (!current || current.id === activeId) return;
+      activeId = current.id;
+      links.forEach((link) => {
+        if (link.dataset.toc === activeId) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      });
+    };
+    const queue = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(update);
+    };
 
-      const setActive = (id: string) => {
-        tocLinks.forEach((link) => {
-          link.setAttribute('data-active', String(link.dataset.tocTarget === id));
-        });
-      };
+    update();
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue, { passive: true });
 
-      const observer = new IntersectionObserver(
-        (entries) => {
-          const visible = entries
-            .filter((entry) => entry.isIntersecting)
-            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-          if (visible[0]?.target.id) {
-            setActive(visible[0].target.id);
-          }
-        },
-        { rootMargin: '-84px 0px -68% 0px', threshold: 0 }
-      );
-
-      headingEls.forEach((el) => observer.observe(el));
+    // Keep the current page visible when a manual has a long sidebar
+    const sidebar = document.querySelector<HTMLElement>('.docs-sidebar');
+    const activeLink = sidebar?.querySelector<HTMLElement>('.docs-nav [aria-current="page"]');
+    if (sidebar && activeLink && activeLink.offsetTop > sidebar.clientHeight - 80) {
+      sidebar.scrollTop = activeLink.offsetTop - sidebar.clientHeight / 2;
     }
   </script>
 </BaseLayout>

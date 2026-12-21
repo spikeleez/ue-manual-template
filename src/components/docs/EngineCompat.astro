@@ -16,9 +16,7 @@ const {
 } = Astro.props;
 ---
 
-<div class="compat-strip" aria-label="Engine compatibility">
-  <span class="compat-tag" data-tone="accent">{engine}</span>
-  {versions.map((ver) => <span class="compat-tag">{ver}</span>)}
-  {platforms.map((platform) => <span class="compat-tag">{platform}</span>)}
-  {extras.map((item) => <span class="compat-tag">{item}</span>)}
+<div class="compat kit-block" role="group" aria-label="Engine compatibility">
+  <span class="chip chip-accent">{engine}</span>
+  {[...versions, ...platforms, ...extras].map((item) => <span class="chip">{item}</span>)}
 </div>

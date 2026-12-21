@@ -1,0 +1,10 @@
+---
+import { siteConfig } from '@config/site.config';
+import { withBase } from '@utils/url';
+
+const { logoSrc, mark } = siteConfig.site;
+---
+
+<span class="brand-mark" data-image={logoSrc ? 'true' : undefined} aria-hidden="true">
+  {logoSrc ? <img src={withBase(logoSrc)} alt="" /> : mark}
+</span>

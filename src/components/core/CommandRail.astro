@@ -1,0 +1,71 @@
+---
+import { siteConfig } from '@config/site.config';
+import { getNavItems, isNavItemActive } from '@utils/nav';
+import { withBase } from '@utils/url';
+import AppearancePanel from './AppearancePanel.astro';
+import BrandMark from './BrandMark.astro';
+import Icon from './Icon.astro';
+
+const pathname = Astro.url.pathname;
+const items = getNavItems();
+const { search, keyboardNav } = siteConfig.features;
+---
+
+<div class="rail desktop-only">
+  <a href={withBase('/')} class="rail-brand" aria-label={`${siteConfig.site.name} home`}>
+    <BrandMark />
+  </a>
+  <span class="rail-divider" aria-hidden="true"></span>
+
+  <nav class="rail-nav" aria-label="Primary">
+    {
+      items.map((item) => (
+        <a
+          href={withBase(item.href)}
+          class="rail-btn"
+          aria-label={item.label}
+          aria-current={isNavItemActive(pathname, item) ? 'page' : undefined}
+          target={item.external ? '_blank' : undefined}
+          rel={item.external ? 'noopener noreferrer' : undefined}
+          data-shortcut={keyboardNav ? item.shortcut : undefined}
+        >
+          <Icon name={item.icon} />
+          <span class="rail-tip" aria-hidden="true">
+            {item.label}
+            {keyboardNav && item.shortcut && <kbd class="kbd">G {item.shortcut.toUpperCase()}</kbd>}
+          </span>
+        </a>
+      ))
+    }
+    {
+      search && (
+        <button type="button" class="rail-btn" aria-label="Search" data-open-search>
+          <Icon name="search" />
+          <span class="rail-tip" aria-hidden="true">
+            Search <kbd class="kbd" data-search-kbd>Ctrl K</kbd>
+          </span>
+        </button>
+      )
+    }
+  </nav>
+
+  {
+    siteConfig.theme.allowToggle && (
+      <div class="rail-foot">
+        <span class="accent-dot" aria-hidden="true" />
+        <button type="button" class="rail-btn rail-btn-solid" aria-label="Appearance" popovertarget="appearance-popover">
+          <Icon name="theme" />
+          <span class="rail-tip" aria-hidden="true">Appearance</span>
+        </button>
+      </div>
+    )
+  }
+</div>
+
+{
+  siteConfig.theme.allowToggle && (
+    <div id="appearance-popover" class="appearance-popover" popover>
+      <AppearancePanel />
+    </div>
+  )
+}

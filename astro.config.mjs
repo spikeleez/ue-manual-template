@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import mdx from '@astrojs/mdx';
+import { satteri } from '@astrojs/markdown-satteri';
 import sitemap from '@astrojs/sitemap';
 
 /**
@@ -68,57 +69,146 @@ function parseHighlightLines(meta) {
   return highlighted;
 }
 
+const LANGUAGE_LABELS = {
+  cpp: 'C++',
+  'c++': 'C++',
+  csharp: 'C#',
+  cs: 'C#',
+  hlsl: 'HLSL',
+  glsl: 'GLSL',
+  ini: 'INI',
+  ts: 'TypeScript',
+  js: 'JavaScript',
+  tsx: 'TSX',
+  bash: 'Shell',
+  sh: 'Shell',
+  powershell: 'PowerShell',
+  python: 'Python',
+  json: 'JSON',
+  yaml: 'YAML',
+  mdx: 'MDX',
+  md: 'Markdown',
+  css: 'CSS',
+  astro: 'Astro',
+  diff: 'Diff',
+  text: 'Text',
+  plaintext: 'Text',
+};
+
+const el = (tagName, properties, children = []) => ({
+  type: 'element',
+  tagName,
+  properties,
+  children: children.map((child) =>
+    typeof child === 'string' ? { type: 'text', value: child } : child
+  ),
+});
+
+// Trailing `// [!code ++]`, `# [!code --]`, `<!-- [!code ++] -->`, ...
+const DIFF_MARKER = /\s*(?:\/\/|\/\*|#|;|--|<!--)?\s*\[!code (\+\+|--)\]\s*(?:\*\/|-->)?\s*$/;
+
+/** One Light colors that miss 4.5:1 on our light code background, darkened in hue. */
+const LIGHT_CONTRAST = {
+  '#A0A1A7': '#6B7280',
+  '#50A14F': '#2F7034',
+  '#C18401': '#8F5505',
+  '#986801': '#855A00',
+  '#E45649': '#B8322A',
+  '#0184BC': '#0B6C8F',
+  '#4078F2': '#2A5FD0',
+};
+
 /**
- * Zero-dependency Shiki transformer adding IDE-grade code block features:
- * - `title="Source/MyPlugin/MyActor.h"` -> IDE filename header
- * - `{2,5-8}` -> Line highlighting
- * - `numbers` or multi-line C++/HLSL/TS/C# blocks -> Line numbers
- * - `// [!code ++]` / `// [!code --]` or `diff` blocks -> Diff line highlights
+ * Zero-dependency Shiki transformer that renders every fence as an IDE window
+ * at build time (no layout shift, works without JavaScript):
+ * - `title="Source/MyPlugin/MyActor.h"` -> filename in the header
+ * - `{2,5-8}` -> highlighted lines
+ * - line numbers on blocks of 3+ lines (`no-numbers` hides, `numbers` forces)
+ * - `diff` fences, or `// [!code ++]` / `// [!code --]` markers -> added/removed lines
  */
 const ideCodeTransformer = {
   name: 'ue-kit-ide-code',
-  pre(node) {
-    const meta = this.options.meta?.__raw || '';
-    const lang = this.options.lang || 'text';
-    node.properties['data-language'] = lang;
-
-    const titleMatch = meta.match(/title=(?:"([^"]+)"|'([^']+)'|(\S+))/);
-    const title = titleMatch?.[1] || titleMatch?.[2] || titleMatch?.[3];
-    if (title) {
-      node.properties['data-title'] = title;
-    }
-
-    const lineCount = (this.source || '').trimEnd().split('\n').length;
-    const hideNumbers = /\bno-?numbers\b/i.test(meta);
-    const forceNumbers = /\bnumbers\b/i.test(meta);
-    if (!hideNumbers && (forceNumbers || (lineCount >= 3 && lang !== 'text' && lang !== 'plaintext'))) {
-      node.properties['data-line-numbers'] = 'true';
-    }
+  preprocess(code) {
+    const diff = new Map();
+    const lines = code.split('\n').map((line, index) => {
+      const match = line.match(DIFF_MARKER);
+      if (!match) return line;
+      diff.set(index + 1, match[1] === '++' ? 'add' : 'remove');
+      return line.replace(DIFF_MARKER, '');
+    });
+    this.meta.diffLines = diff;
+    this.meta.highlighted = parseHighlightLines(this.options.meta?.__raw);
+    return lines.join('\n');
+  },
+  span(node) {
+    const { style } = node.properties;
+    if (typeof style !== 'string') return;
+    node.properties.style = style.replace(
+      /(--shiki-light:)(#[0-9a-f]{6})/i,
+      (_, name, color) => name + (LIGHT_CONTRAST[color.toUpperCase()] ?? color)
+    );
   },
   line(node, lineNumber) {
-    const meta = this.options.meta?.__raw || '';
-    const highlighted = parseHighlightLines(meta);
-    if (highlighted.has(lineNumber)) {
-      node.properties['data-highlighted'] = 'true';
+    if (this.meta.highlighted?.has(lineNumber)) node.properties['data-highlighted'] = '';
+
+    let diff = this.meta.diffLines?.get(lineNumber);
+    if (!diff && this.options.lang === 'diff') {
+      const raw = this.source.split('\n')[lineNumber - 1] ?? '';
+      if (raw.startsWith('+') && !raw.startsWith('+++')) diff = 'add';
+      else if (raw.startsWith('-') && !raw.startsWith('---')) diff = 'remove';
+    }
+    if (diff) node.properties['data-diff'] = diff;
+  },
+  root(root) {
+    const pre = root.children.find((child) => child.type === 'element' && child.tagName === 'pre');
+    if (!pre) return;
+
+    const meta = this.options.meta?.__raw ?? '';
+    const lang = (this.options.lang || 'text').toLowerCase();
+    const label = LANGUAGE_LABELS[lang] ?? lang.toUpperCase();
+    const titleMatch = meta.match(/title=(?:"([^"]+)"|'([^']+)'|(\S+))/);
+    const title = titleMatch?.[1] ?? titleMatch?.[2] ?? titleMatch?.[3];
+
+    const lineCount = this.source.trimEnd().split('\n').length;
+    const hideNumbers = /\bno-?numbers\b/i.test(meta);
+    const forceNumbers = !hideNumbers && /\bnumbers\b/i.test(meta);
+    const isPlain = lang === 'text' || lang === 'plaintext' || lang === 'bash' || lang === 'sh';
+    if (forceNumbers || (!hideNumbers && !isPlain && lineCount >= 3)) {
+      pre.properties['data-line-numbers'] = '';
     }
 
-    const rawLine = (this.source || '').split('\n')[lineNumber - 1] || '';
-    const isDiff = this.options.lang === 'diff' || /\bdiff\b/.test(meta);
-    if (isDiff) {
-      if (rawLine.startsWith('+') && !rawLine.startsWith('+++')) {
-        node.properties['data-diff'] = 'add';
-      } else if (rawLine.startsWith('-') && !rawLine.startsWith('---')) {
-        node.properties['data-diff'] = 'remove';
-      }
-    } else if (rawLine.includes('[!code ++]')) {
-      node.properties['data-diff'] = 'add';
-    } else if (rawLine.includes('[!code --]')) {
-      node.properties['data-diff'] = 'remove';
-    }
+    const dots = el('span', { class: 'window-dots', 'aria-hidden': 'true' }, [
+      el('i', {}),
+      el('i', {}),
+      el('i', {}),
+    ]);
+    const header = el('div', { class: 'code-head', 'data-pagefind-ignore': '' }, [
+      dots,
+      el('span', { class: title ? 'code-title' : 'code-title code-title-lang' }, [title ?? label]),
+      ...(title ? [el('span', { class: 'code-lang' }, [label])] : []),
+      el('button', { type: 'button', class: 'copy-btn', 'data-copy-code': '' }, ['Copy']),
+    ]);
+    root.children = [el('div', { class: 'code-window kit-block' }, [header, pre])];
   },
 };
 
 const { site, base } = resolveGitHubPagesConfig();
+
+/** Prefixes `[links](/docs/x)` and `![images](/media/x.jpg)` in Markdown with the site base. */
+const markdownBasePath = {
+  name: 'ue-kit-markdown-base-path',
+  element: {
+    filter: ['a', 'img'],
+    visit(node, ctx) {
+      const key = node.tagName === 'a' ? 'href' : 'src';
+      const url = node.properties?.[key];
+      const prefix = base.replace(/\/+$/, '');
+      if (!prefix || typeof url !== 'string' || !/^\/(?!\/)/.test(url)) return;
+      if (url === prefix || url.startsWith(`${prefix}/`)) return;
+      ctx.setProperty(node, key, prefix + url);
+    },
+  },
+};
 
 export default defineConfig({
   site,
@@ -128,9 +218,10 @@ export default defineConfig({
   integrations: [
     react(),
     mdx(),
-    sitemap(),
+    sitemap({ filter: (page) => !/\/dev\/?$/.test(page) }),
   ],
   markdown: {
+    processor: satteri({ hastPlugins: [markdownBasePath] }),
     shikiConfig: {
       themes: {
         dark: 'one-dark-pro',

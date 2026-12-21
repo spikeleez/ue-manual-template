@@ -1,0 +1,57 @@
+---
+/** Expands in place to list every registered manual. Hidden for a single manual. */
+import { siteConfig } from '@config/site.config';
+import { getDocCounts } from '@utils/docs';
+import { withBase } from '@utils/url';
+import Icon from '@components/core/Icon.astro';
+
+interface Props {
+  manualId?: string;
+}
+
+const { manualId } = Astro.props;
+const active = siteConfig.manuals.find((m) => m.id === manualId);
+const counts = await getDocCounts();
+const plural = (n: number) => `${n} ${n === 1 ? 'doc' : 'docs'}`;
+---
+
+<details class="switcher" data-switcher>
+  <summary aria-label={active ? `Switch manual, current: ${active.name}` : 'Choose a manual'}>
+    <span class="accent-dot" aria-hidden="true"></span>
+    <span class="switcher-text">
+      <strong>{active?.name ?? 'Choose a manual'}</strong>
+      <small>
+        {active ? `v${active.version} · ${active.category}` : `${siteConfig.manuals.length} manuals`}
+      </small>
+    </span>
+    <Icon name="chevrons" size={15} />
+  </summary>
+  <div class="switcher-panel">
+    <ul>
+      {
+        siteConfig.manuals.map((manual) => (
+          <li>
+            <a
+              href={withBase(manual.entryHref)}
+              data-accent={manual.accent ?? siteConfig.theme.accent}
+              aria-current={manual.id === active?.id ? 'true' : undefined}
+            >
+              <span class="accent-dot" aria-hidden="true" />
+              <span class="switcher-text">
+                <strong>{manual.name}</strong>
+                <small>
+                  {manual.category} · v{manual.version} · {plural(counts[manual.id] ?? 0)}
+                </small>
+              </span>
+              {manual.id === active?.id && <Icon name="check" size={14} />}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <a href={withBase('/hub')} class="switcher-foot">
+      <span>Open {siteConfig.site.hubLabel}</span>
+      <code>/hub</code>
+    </a>
+  </div>
+</details>

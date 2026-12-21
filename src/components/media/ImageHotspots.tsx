@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Crosshair } from 'lucide-react';
 import { withBase } from '@utils/url';
 
 export interface HotspotItem {
@@ -21,9 +20,8 @@ export interface ImageHotspotsProps {
 }
 
 /**
- * Interactive annotated screenshot / viewport inspector.
- * Click numbered hotspots placed on editor UI, material graphs, or 3D viewports
- * to highlight and explain specific features without cluttered arrows.
+ * Annotated viewport: numbered pins over a screenshot, each with an inspector
+ * card. Cards sit beside their pin on wide screens and below the image on phones.
  */
 export default function ImageHotspots({
   src,
@@ -32,85 +30,57 @@ export default function ImageHotspots({
   hotspots,
   caption,
 }: ImageHotspotsProps) {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const current = hotspots[activeIndex] || hotspots[0];
+  const [active, setActive] = useState<number | null>(0);
 
   return (
-    <figure className="media-frame">
-      {windowTitle && (
-        <div className="media-chrome">
-          <span className="media-dots" aria-hidden="true">
-            <span className="media-dot" />
-            <span className="media-dot" />
-            <span className="media-dot" />
-          </span>
-          <span>{windowTitle}</span>
-          <span style={{ fontSize: '0.74rem', display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--text-muted)' }}>
-            <Crosshair size={12} />
-            {hotspots.length} pins
-          </span>
-        </div>
-      )}
-
-      <div className="hotspot-stage">
-        <img
-          src={withBase(src)}
-          alt={alt}
-          loading="lazy"
-          decoding="async"
-          style={{ width: '100%', height: 'auto', display: 'block' }}
-        />
-
-        {hotspots.map((spot, idx) => (
-          <button
-            key={`${spot.title}-${idx}`}
-            type="button"
-            className="hotspot-pin"
-            data-active={idx === activeIndex}
-            style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
-            onClick={() => setActiveIndex(idx)}
-            aria-label={`Inspect hotspot ${idx + 1}: ${spot.title}`}
-            aria-pressed={idx === activeIndex}
-          >
-            {idx + 1}
-          </button>
-        ))}
+    <figure
+      className="frame kit-block"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') setActive(null);
+      }}
+    >
+      <div className="frame-head">
+        <span className="frame-title">
+          {windowTitle ?? alt} ({hotspots.length} {hotspots.length === 1 ? 'pin' : 'pins'})
+        </span>
+        <span className="frame-note">Click a pin to inspect</span>
       </div>
 
-      {current && (
-        <div className="hotspot-panel">
-          <div className="hotspot-panel-head">
-            <span className="hotspot-index-chip">
-              {String(activeIndex + 1).padStart(2, '0')}
-            </span>
-            <strong style={{ color: 'var(--text-primary)', fontSize: '0.95rem' }}>
-              {current.title}
-            </strong>
-            {current.badge && (
-              <span className="compat-tag" data-tone="accent">
-                {current.badge}
-              </span>
-            )}
-          </div>
-          <p className="hotspot-panel-desc">{current.description}</p>
+      <div className="hotspots">
+        <img src={withBase(src)} alt={alt} loading="lazy" decoding="async" />
 
-          <div className="hotspot-pills">
-            {hotspots.map((spot, idx) => (
+        {hotspots.map((spot, idx) => {
+          const open = idx === active;
+          // The card opens towards the centre of the image so it never overflows
+          const card = {
+            [spot.x <= 50 ? 'left' : 'right']: `calc(${spot.x <= 50 ? spot.x : 100 - spot.x}% + 22px)`,
+            [spot.y <= 50 ? 'top' : 'bottom']: `calc(${spot.y <= 50 ? spot.y : 100 - spot.y}% - 13px)`,
+          };
+          return (
+            <div key={`${spot.title}-${idx}`} className="hotspot">
               <button
-                key={`pill-${spot.title}-${idx}`}
                 type="button"
-                className="hub-pill"
-                data-active={idx === activeIndex}
-                onClick={() => setActiveIndex(idx)}
+                className="hotspot-pin"
+                style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
+                onClick={() => setActive(open ? null : idx)}
+                aria-expanded={open}
+                aria-label={`Pin ${idx + 1}: ${spot.title}`}
               >
-                {idx + 1}. {spot.title}
+                {idx + 1}
               </button>
-            ))}
-          </div>
-        </div>
-      )}
+              <div className="hotspot-card" style={card} hidden={!open}>
+                <strong>
+                  {String(idx + 1).padStart(2, '0')} · {spot.title}
+                </strong>
+                <p>{spot.description}</p>
+                {spot.badge && <span className="tag">{spot.badge}</span>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
 
-      {caption && <figcaption className="media-caption">{caption}</figcaption>}
+      {caption && <figcaption className="frame-caption">{caption}</figcaption>}
     </figure>
   );
 }

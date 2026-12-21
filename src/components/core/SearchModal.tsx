@@ -1,313 +1,370 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Search, X, CornerDownLeft, FileText } from 'lucide-react';
+import { Search } from 'lucide-react';
 
 interface SearchResult {
   url: string;
   title: string;
+  /** Safe HTML: Pagefind escapes excerpts and only adds <mark> */
   excerpt: string;
-  section?: string;
+  meta?: string;
 }
 
-interface FallbackEntry {
+interface IndexEntry {
   url: string;
   title: string;
   description: string;
   section: string;
+  manual?: string;
   body: string;
 }
 
-interface SearchModalProps {
-  basePath: string;
+interface PagefindSubResult {
+  title: string;
+  url: string;
+  excerpt: string;
 }
 
-interface PagefindInstance {
+interface Pagefind {
   init?: () => Promise<void>;
-  search: (query: string) => Promise<{
+  search: (
+    query: string,
+    options?: { filters?: Record<string, string> }
+  ) => Promise<{
     results: Array<{
       data: () => Promise<{
         url: string;
-        meta?: { title?: string };
-        excerpt?: string;
+        excerpt: string;
+        meta: { title?: string; section?: string };
+        sub_results?: PagefindSubResult[];
       }>;
     }>;
   }>;
 }
 
-function joinBase(basePath: string, path: string): string {
-  const normalizedBase = basePath.endsWith('/') ? basePath : `${basePath}/`;
-  const normalizedPath = path.startsWith('/') ? path.slice(1) : path;
-  return `${normalizedBase}${normalizedPath}`;
+interface SearchModalProps {
+  /** Site base path with a trailing slash */
+  basePath: string;
+  scopes: Array<{ id: string; name: string }>;
+  /** Manual being read: preselected as the search scope */
+  activeScope?: string;
 }
 
+const ALL = '';
+const MAX_RESULTS = 8;
+
 function escapeHtml(text: string): string {
-  return text
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
+  return text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Snippet around the first matching term, used when Pagefind is not available. */
+function buildExcerpt(entry: IndexEntry, terms: string[]): string {
+  const at = entry.body.toLowerCase().indexOf(terms[0]);
+  const start = Math.max(0, at - 50);
+  const text = at === -1 ? entry.description : entry.body.slice(start, at + 130);
+  const pattern = new RegExp(`(${terms.map(escapeRegExp).join('|')})`, 'gi');
+  const html = text
+    .split(pattern)
+    .map((part, idx) => (idx % 2 ? `<mark>${escapeHtml(part)}</mark>` : escapeHtml(part)))
+    .join('');
+  return at > 50 ? `…${html}` : html;
 }
 
 /**
- * Zero-backend static documentation search.
- * - Production builds: uses Pagefind (`/pagefind/pagefind.js`) for sub-millisecond full-text search.
- * - Dev server fallback: automatically queries `/search-index.json` so search works during `npm run dev`.
+ * Static search palette. Production uses the Pagefind index written by
+ * `npm run build`; `npm run dev` falls back to `/search-index.json`, which also
+ * provides the suggestions shown before typing.
  */
-export default function SearchModal({ basePath }: SearchModalProps) {
-  const [open, setOpen] = useState(false);
+export default function SearchModal({ basePath, scopes, activeScope }: SearchModalProps) {
+  const hasScopes = scopes.length > 1;
+  const [scope, setScope] = useState(hasScopes ? (activeScope ?? ALL) : ALL);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [selected, setSelected] = useState(0);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [open, setOpen] = useState(false);
 
-  const inputRef = useRef<HTMLInputElement>(null);
-  const pagefindRef = useRef<PagefindInstance | null | 'unavailable'>(null);
-  const fallbackRef = useRef<FallbackEntry[] | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const pagefindRef = useRef<Promise<Pagefind | null> | null>(null);
+  const indexRef = useRef<Promise<IndexEntry[]> | null>(null);
 
-  const openModal = useCallback(() => {
-    setOpen(true);
-  }, []);
-
-  const closeModal = useCallback(() => {
-    setOpen(false);
-    setQuery('');
-    setResults([]);
-    setSelectedIndex(0);
-  }, []);
-
-  // Global keyboard shortcuts (Cmd/Ctrl+K and Escape) + custom trigger event
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        setOpen((prev) => !prev);
-      } else if (event.key === 'Escape') {
-        setOpen(false);
-      }
-    };
-
-    const onOpenEvent = () => openModal();
-
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('ue-kit:open-search', onOpenEvent);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('ue-kit:open-search', onOpenEvent);
-    };
-  }, [openModal]);
-
-  useEffect(() => {
-    if (open) {
-      requestAnimationFrame(() => inputRef.current?.focus());
-    }
-  }, [open]);
-
-  const loadEngine = useCallback(async () => {
-    if (pagefindRef.current === null) {
+  const getPagefind = useCallback(() => {
+    pagefindRef.current ??= (async () => {
+      if (import.meta.env.DEV) return null;
       try {
-        const pfUrl = joinBase(basePath, '/pagefind/pagefind.js');
-        const pf = (await import(/* @vite-ignore */ pfUrl)) as PagefindInstance;
-        if (pf.init) await pf.init();
-        pagefindRef.current = pf;
+        const url = `${basePath}pagefind/pagefind.js`;
+        const pagefind = (await import(/* @vite-ignore */ url)) as Pagefind;
+        await pagefind.init?.();
+        return pagefind;
       } catch {
-        pagefindRef.current = 'unavailable';
+        return null; // `astro build` ran without the Pagefind step
       }
-    }
+    })();
+    return pagefindRef.current;
+  }, [basePath]);
 
-    if (pagefindRef.current === 'unavailable' && fallbackRef.current === null) {
-      try {
-        const res = await fetch(joinBase(basePath, '/search-index.json'));
-        if (res.ok) {
-          fallbackRef.current = (await res.json()) as FallbackEntry[];
-        } else {
-          fallbackRef.current = [];
-        }
-      } catch {
-        fallbackRef.current = [];
-      }
-    }
+  const getIndex = useCallback(() => {
+    indexRef.current ??= fetch(`${basePath}search-index.json`)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json() as Promise<IndexEntry[]>;
+      })
+      .catch((error: unknown) => {
+        indexRef.current = null; // allow a retry on the next keystroke
+        throw error;
+      });
+    return indexRef.current;
   }, [basePath]);
 
   useEffect(() => {
+    const show = () => {
+      const dialog = dialogRef.current;
+      if (!dialog || dialog.open) return;
+      // Close the drawer first so focus returns to the page, not to a hidden button
+      document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((el) => el.close());
+      dialog.showModal();
+      setOpen(true);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        if (dialogRef.current?.open) dialogRef.current.close();
+        else show();
+      }
+    };
+    window.addEventListener('ue-kit:open-search', show);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('ue-kit:open-search', show);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
-    let cancelled = false;
+    let stale = false;
 
-    const runSearch = async () => {
-      const trimmed = query.trim();
-      setLoading(true);
-      await loadEngine();
-      if (cancelled) return;
+    const run = async (): Promise<SearchResult[]> => {
+      const term = query.trim();
+      const inScope = (entry: IndexEntry) => !scope || entry.manual === scope;
 
-      if (!trimmed) {
-        if (fallbackRef.current) {
-          setResults(
-            fallbackRef.current.slice(0, 6).map((item) => ({
-              url: item.url,
-              title: item.title,
-              excerpt: escapeHtml(item.description),
-              section: item.section,
-            }))
-          );
-        } else {
-          setResults([]);
-        }
-        setLoading(false);
-        return;
+      if (!term) {
+        return (await getIndex())
+          .filter(inScope)
+          .slice(0, 6)
+          .map((entry) => ({
+            url: entry.url,
+            title: entry.title,
+            excerpt: escapeHtml(entry.description),
+            meta: entry.section,
+          }));
       }
 
-      if (pagefindRef.current && pagefindRef.current !== 'unavailable') {
-        const search = await pagefindRef.current.search(trimmed);
-        const top = await Promise.all(search.results.slice(0, 8).map((r) => r.data()));
-        if (!cancelled) {
-          setResults(
-            top.map((item) => ({
-              url: item.url,
-              title: item.meta?.title || item.url,
-              excerpt: item.excerpt || '',
-            }))
-          );
-          setSelectedIndex(0);
-          setLoading(false);
-        }
-        return;
+      const pagefind = await getPagefind();
+      if (pagefind) {
+        const found = await pagefind.search(term, scope ? { filters: { manual: scope } } : undefined);
+        const pages = await Promise.all(found.results.slice(0, MAX_RESULTS).map((r) => r.data()));
+        return pages.map((page) => {
+          const title = page.meta.title ?? page.url;
+          // Jump straight to the matching section when it is not the page intro
+          const sub = page.sub_results?.[0];
+          const deep = sub && sub.title !== title && sub.url.includes('#') ? sub : null;
+          return {
+            url: deep?.url ?? page.url,
+            title: deep ? `${title} › ${deep.title}` : title,
+            excerpt: deep?.excerpt ?? page.excerpt,
+            meta: page.meta.section,
+          };
+        });
       }
 
-      const terms = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
-      const entries = fallbackRef.current || [];
-      const matched = entries
-        .filter((entry) => {
-          const haystack = `${entry.title} ${entry.description} ${entry.section} ${entry.body}`.toLowerCase();
-          return terms.every((term) => haystack.includes(term));
+      const terms = term.toLowerCase().split(/\s+/);
+      return (await getIndex())
+        .filter(inScope)
+        .map((entry) => {
+          const title = entry.title.toLowerCase();
+          const text = `${title} ${entry.description} ${entry.section} ${entry.body}`.toLowerCase();
+          const matches = terms.every((t) => text.includes(t));
+          return { entry, score: matches ? 1 + terms.filter((t) => title.includes(t)).length * 5 : 0 };
         })
-        .slice(0, 8)
-        .map((entry) => ({
+        .filter(({ score }) => score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, MAX_RESULTS)
+        .map(({ entry }) => ({
           url: entry.url,
           title: entry.title,
-          excerpt: escapeHtml(entry.description),
-          section: entry.section,
+          excerpt: buildExcerpt(entry, terms),
+          meta: entry.section,
         }));
-
-      if (!cancelled) {
-        setResults(matched);
-        setSelectedIndex(0);
-        setLoading(false);
-      }
     };
 
-    const timer = window.setTimeout(runSearch, 110);
+    setStatus('loading');
+    const timer = window.setTimeout(
+      () => {
+        run()
+          .then((next) => {
+            if (stale) return;
+            setResults(next);
+            setSelected(0);
+            setStatus('ready');
+          })
+          .catch(() => {
+            if (stale) return;
+            setResults([]);
+            setStatus('error');
+          });
+      },
+      query ? 90 : 0
+    );
     return () => {
-      cancelled = true;
+      stale = true;
       window.clearTimeout(timer);
     };
-  }, [open, query, loadEngine]);
+  }, [open, query, scope, getIndex, getPagefind]);
 
-  const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'ArrowDown') {
+  useEffect(() => {
+    listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+  }, [selected]);
+
+  useEffect(() => {
+    dialogRef.current
+      ?.querySelector('.search-scopes [aria-pressed="true"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [scope]);
+
+  const onInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Escape') {
+      // Chrome uses the first Esc to clear a search input, leaving the dialog open
       event.preventDefault();
-      setSelectedIndex((prev) => (results.length ? (prev + 1) % results.length : 0));
-    } else if (event.key === 'ArrowUp') {
+      dialogRef.current?.close();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      setSelectedIndex((prev) =>
-        results.length ? (prev - 1 + results.length) % results.length : 0
-      );
-    } else if (event.key === 'Enter' && results[selectedIndex]) {
-      window.location.href = results[selectedIndex].url;
-      closeModal();
+      if (results.length === 0) return;
+      const delta = event.key === 'ArrowDown' ? 1 : -1;
+      setSelected((selected + delta + results.length) % results.length);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      listRef.current?.querySelector<HTMLAnchorElement>('[aria-selected="true"] a')?.click();
+    } else if (event.key === 'Tab' && !event.shiftKey && hasScopes) {
+      event.preventDefault();
+      const ids = [ALL, ...scopes.map((s) => s.id)];
+      setScope(ids[(ids.indexOf(scope) + 1) % ids.length]);
     }
   };
 
-  if (!open) return null;
+  const term = query.trim();
+  const scopeName = scopes.find((s) => s.id === scope)?.name;
 
   return (
-    <div
-      className="search-backdrop"
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
+      className="search"
       aria-label="Search documentation"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) closeModal();
+      data-lenis-prevent
+      data-pagefind-ignore
+      onClose={() => {
+        setOpen(false);
+        setQuery('');
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) dialogRef.current?.close();
       }}
     >
-      <div className="search-dialog">
-        <div className="search-input-row">
-          <Search size={18} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-          <input
-            ref={inputRef}
-            id="docs-search-input"
-            type="search"
-            className="search-input"
-            placeholder="Search docs, components, Unreal Engine guides..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={handleInputKeyDown}
-            autoComplete="off"
-          />
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Close search"
-            onClick={closeModal}
-          >
-            <X size={16} />
-          </button>
-        </div>
+      <div className="search-field">
+        <Search size={17} aria-hidden="true" />
+        <input
+          type="search"
+          autoFocus
+          role="combobox"
+          aria-expanded={results.length > 0}
+          aria-controls="search-results"
+          aria-activedescendant={results.length > 0 ? `search-result-${selected}` : undefined}
+          aria-label="Search documentation"
+          placeholder="Search docs, CVars, nodes…"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={onInputKeyDown}
+          autoComplete="off"
+          spellCheck={false}
+        />
+        <button type="button" className="kbd" aria-label="Close search" onClick={() => dialogRef.current?.close()}>
+          ESC
+        </button>
+      </div>
 
-        <div className="search-results">
-          {loading ? (
-            <div className="search-empty">Searching documentation...</div>
-          ) : results.length > 0 ? (
-            results.map((item, idx) => (
-              <a
-                key={`${item.url}-${idx}`}
-                href={item.url}
-                className="search-result-item"
-                data-selected={idx === selectedIndex}
-                onMouseEnter={() => setSelectedIndex(idx)}
-                onClick={closeModal}
-              >
-                <div className="search-result-title">
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-                    <FileText size={14} style={{ color: 'var(--accent)' }} />
-                    {item.title}
-                  </span>
-                  {item.section && <span className="kbd-chip">{item.section}</span>}
-                </div>
-                {item.excerpt && (
-                  <p
-                    className="search-result-excerpt"
-                    dangerouslySetInnerHTML={{ __html: item.excerpt }}
-                  />
-                )}
+      {hasScopes && (
+        <div className="search-scopes" role="group" aria-label="Search in">
+          {[{ id: ALL, name: 'All manuals' }, ...scopes].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className="pill"
+              aria-pressed={scope === item.id}
+              onClick={() => setScope(item.id)}
+            >
+              {item.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="search-results">
+        {!term && results.length > 0 && <p className="search-heading">Suggested pages</p>}
+        <ul ref={listRef} id="search-results" role="listbox" aria-label="Results">
+          {results.map((item, idx) => (
+            <li
+              key={`${item.url}-${idx}`}
+              id={`search-result-${idx}`}
+              role="option"
+              aria-selected={idx === selected}
+              onMouseMove={() => setSelected(idx)}
+            >
+              <a href={item.url} tabIndex={-1} onClick={() => dialogRef.current?.close()}>
+                <strong>{item.title}</strong>
+                {item.meta && <small>{item.meta}</small>}
+                {item.excerpt && <p dangerouslySetInnerHTML={{ __html: item.excerpt }} />}
               </a>
-            ))
-          ) : query.trim() ? (
-            <div className="search-empty">
-              No documentation entries matched <strong>&ldquo;{query}&rdquo;</strong>.
-            </div>
-          ) : (
-            <div className="search-empty">
-              Type keywords to search across all docs, API references, and guides.
-            </div>
+            </li>
+          ))}
+        </ul>
+        <div role="status">
+          {status === 'error' && (
+            <p className="search-empty">The search index could not be loaded. Check your connection and try again.</p>
+          )}
+          {status === 'ready' && term && results.length === 0 && (
+            <p className="search-empty">
+              Nothing found for “{term}”{scopeName ? ` in ${scopeName}` : ''}.
+              {scope && (
+                <>
+                  {' '}
+                  <button type="button" className="copy-btn" onClick={() => setScope(ALL)}>
+                    Search all manuals
+                  </button>
+                </>
+              )}
+            </p>
           )}
         </div>
-
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            padding: '0.75rem 1.15rem',
-            borderTop: '1px solid var(--border-subtle)',
-            fontSize: '0.75rem',
-            color: 'var(--text-muted)',
-          }}
-        >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-            <CornerDownLeft size={12} /> Enter to open
-          </span>
-          <span>ESC to close</span>
-        </div>
       </div>
-    </div>
+
+      <div className="search-foot">
+        <span>
+          <kbd className="kbd">↑</kbd> <kbd className="kbd">↓</kbd> Navigate
+        </span>
+        <span>
+          <kbd className="kbd">↵</kbd> Open
+        </span>
+        {hasScopes && (
+          <span>
+            <kbd className="kbd">Tab</kbd> Switch manual
+          </span>
+        )}
+        <span>Offline index</span>
+      </div>
+    </dialog>
   );
 }

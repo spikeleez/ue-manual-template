@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react';
+import { useState } from 'react';
 import { withBase } from '@utils/url';
+import Lightbox from './Lightbox';
 
 export interface GalleryItem {
   src: string;
@@ -13,108 +13,31 @@ export interface MediaGalleryProps {
   columns?: 2 | 3;
 }
 
+/** Responsive tile grid; every tile opens the shared multi-slide Lightbox. */
 export default function MediaGallery({ items, columns = 2 }: MediaGalleryProps) {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (activeIndex === null) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setActiveIndex(null);
-      if (e.key === 'ArrowRight') {
-        setActiveIndex((prev) => (prev === null ? null : (prev + 1) % items.length));
-      }
-      if (e.key === 'ArrowLeft') {
-        setActiveIndex((prev) =>
-          prev === null ? null : (prev - 1 + items.length) % items.length
-        );
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeIndex, items.length]);
-
-  const current = activeIndex !== null ? items[activeIndex] : null;
+  const [index, setIndex] = useState<number | null>(null);
 
   return (
-    <>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(auto-fit, minmax(${columns === 3 ? '220px' : '280px'}, 1fr))`,
-          gap: '1rem',
-          margin: '1.5rem 0',
-        }}
-      >
-        {items.map((item, idx) => (
-          <figure key={`${item.src}-${idx}`} className="media-frame" style={{ margin: 0 }}>
-            <button
-              type="button"
-              className="media-trigger"
-              onClick={() => setActiveIndex(idx)}
-              aria-label={`Open gallery image: ${item.alt}`}
-            >
-              <img
-                src={withBase(item.src)}
-                alt={item.alt}
-                loading="lazy"
-                decoding="async"
-                style={{ aspectRatio: '16 / 10', objectFit: 'cover' }}
-              />
-              <span className="media-zoom-hint">
-                <Maximize2 size={12} />
-                {idx + 1}/{items.length}
-              </span>
-            </button>
-            {item.caption && <figcaption className="media-caption">{item.caption}</figcaption>}
-          </figure>
-        ))}
-      </div>
-
-      {current && activeIndex !== null && (
-        <div
-          className="lightbox-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-label={current.alt}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setActiveIndex(null);
-          }}
-        >
+    <div className="gallery kit-block" data-columns={columns}>
+      {items.map((item, idx) => (
+        <figure key={`${item.src}-${idx}`} className="frame">
           <button
             type="button"
-            className="lightbox-close"
-            onClick={() => setActiveIndex(null)}
-            aria-label="Close gallery"
+            className="frame-media"
+            onClick={() => setIndex(idx)}
+            aria-label={`Inspect fullscreen: ${item.alt}`}
           >
-            <X size={20} />
+            <img src={withBase(item.src)} alt={item.alt} loading="lazy" decoding="async" />
+            <span className="frame-hint" aria-hidden="true">
+              {idx + 1} / {items.length}
+            </span>
           </button>
-
-          <div className="lightbox-stage">
-            <img src={withBase(current.src)} alt={current.alt} />
-            <p className="lightbox-caption">
-              {current.caption || current.alt} ({activeIndex + 1} / {items.length})
-            </p>
-            {items.length > 1 && (
-              <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.85rem' }}>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => setActiveIndex((activeIndex - 1 + items.length) % items.length)}
-                >
-                  <ChevronLeft size={16} /> Prev
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => setActiveIndex((activeIndex + 1) % items.length)}
-                >
-                  Next <ChevronRight size={16} />
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+          {item.caption && <figcaption className="frame-caption">{item.caption}</figcaption>}
+        </figure>
+      ))}
+      {index !== null && (
+        <Lightbox items={items} index={index} onIndexChange={setIndex} onClose={() => setIndex(null)} />
       )}
-    </>
+    </div>
   );
 }

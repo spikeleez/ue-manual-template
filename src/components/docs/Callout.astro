@@ -15,8 +15,8 @@ const defaultTitles: Record<NonNullable<Props['variant']>, string> = {
 };
 ---
 
-<aside class="callout" data-variant={variant}>
-  <div class="callout-title">{title || defaultTitles[variant]}</div>
+<aside class="callout kit-block" data-variant={variant}>
+  <p class="callout-title">{title || defaultTitles[variant]}</p>
   <div class="callout-body">
     <slot />
   </div>

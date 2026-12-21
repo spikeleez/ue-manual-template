@@ -1,0 +1,110 @@
+---
+/**
+ * Filterable manual catalog. Cards are static HTML: without JavaScript the full
+ * list stays usable and only the toolbar is hidden.
+ */
+import type { ManualProjectConfig } from '@config/site.config';
+import Icon from '@components/core/Icon.astro';
+import ManualCard from './ManualCard.astro';
+
+interface Props {
+  manuals: ManualProjectConfig[];
+  docCounts: Record<string, number>;
+}
+
+const { manuals, docCounts } = Astro.props;
+const categories = [...new Set(manuals.map((m) => m.category))];
+const engines = [...new Set(manuals.flatMap((m) => m.engineVersions))].sort((a, b) =>
+  a.localeCompare(b, 'en', { numeric: true })
+);
+---
+
+<div data-hub>
+  <div class="hub-tools" hidden data-hub-tools>
+    <div class="hub-cats" role="group" aria-label="Category">
+      <button type="button" class="pill" data-filter="" aria-pressed="true">All</button>
+      {
+        categories.map((category) => (
+          <button type="button" class="pill" data-filter={category} aria-pressed="false">
+            {category}
+          </button>
+        ))
+      }
+    </div>
+    <label class="filter-input hub-search">
+      <Icon name="search" size={13} />
+      <input type="search" placeholder="Filter manuals" aria-label="Filter manuals" />
+    </label>
+    {
+      engines.length > 1 && (
+        <label class="filter-input">
+          <select aria-label="Engine version">
+            <option value="">Engine: all versions</option>
+            {engines.map((engine) => <option value={engine}>{engine}</option>)}
+          </select>
+        </label>
+      )
+    }
+  </div>
+
+  <div class="hub-grid">
+    {manuals.map((manual) => <ManualCard manual={manual} docCount={docCounts[manual.id]} />)}
+  </div>
+
+  <div role="status">
+    <p class="search-empty" hidden data-hub-empty>
+      No manual matches these filters.
+      <button type="button" class="copy-btn" data-hub-reset>Clear filters</button>
+    </p>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-hub]').forEach((hub) => {
+    const tools = hub.querySelector<HTMLElement>('[data-hub-tools]')!;
+    const input = tools.querySelector('input')!;
+    const select = tools.querySelector('select');
+    const pills = [...tools.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+    const cards = [...hub.querySelectorAll<HTMLElement>('.manual-card')];
+    const empty = hub.querySelector<HTMLElement>('[data-hub-empty]')!;
+    let category = '';
+
+    const apply = () => {
+      const query = input.value.trim().toLowerCase();
+      const engine = select?.value ?? '';
+      let visible = 0;
+      for (const card of cards) {
+        const match =
+          (!category || card.dataset.category === category) &&
+          (!engine || card.dataset.engines?.split('|').includes(engine)) &&
+          (card.dataset.text ?? '').includes(query);
+        card.hidden = !match;
+        if (match) visible += 1;
+      }
+      pills.forEach((pill) =>
+        pill.setAttribute('aria-pressed', String(pill.dataset.filter === category))
+      );
+      empty.hidden = visible > 0;
+    };
+
+    pills.forEach((pill) =>
+      pill.addEventListener('click', () => {
+        category = pill.dataset.filter ?? '';
+        apply();
+      })
+    );
+    input.addEventListener('input', apply);
+    select?.addEventListener('change', apply);
+    hub.querySelector('[data-hub-reset]')?.addEventListener('click', () => {
+      category = '';
+      input.value = '';
+      if (select) select.value = '';
+      apply();
+      input.focus();
+    });
+
+    tools.hidden = false;
+    // Browsers restore form values on back/forward navigation
+    apply();
+  });
+</script>

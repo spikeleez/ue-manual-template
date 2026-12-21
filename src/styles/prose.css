@@ -1,61 +1,84 @@
 @layer prose {
-  .prose {
-    max-width: var(--prose-max);
-    color: var(--text-secondary);
-    font-size: var(--text-base);
-    line-height: 1.75;
+  .doc-header {
+    margin-bottom: 26px;
   }
 
-  .prose > * + * {
-    margin-top: 1.45rem;
+  .doc-header h1 {
+    font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.125rem);
+  }
+
+  .doc-header .lead {
+    margin-top: 12px;
+    max-width: 66ch;
+  }
+
+  .doc-header .compat {
+    margin-top: 18px;
+  }
+
+  .prose {
+    max-width: var(--prose-max);
+    font-size: var(--text-base);
+    line-height: 1.7;
+    color: var(--text-secondary);
+    overflow-wrap: break-word;
+  }
+
+  /* Only Markdown's own lists: kit blocks space their inner lists themselves */
+  .prose > * + *,
+  .prose > :is(ul, ol):not(.kit-block) li > * + * {
+    margin-top: 16px;
+  }
+
+  .prose :is(h2, h3, h4) {
+    scroll-margin-top: calc(var(--sticky-top) + 24px);
   }
 
   .prose h2 {
-    margin-top: 3.5rem;
-    margin-bottom: 1.1rem;
-    padding-bottom: 0.7rem;
-    border-bottom: 1px solid var(--border-subtle);
+    margin-top: 48px;
     font-size: var(--text-2xl);
-    scroll-margin-top: calc(var(--header-height) + 1.75rem);
+    line-height: 1.28;
+    letter-spacing: -0.02em;
   }
 
   .prose h3 {
-    margin-top: 2.5rem;
-    margin-bottom: 0.8rem;
-    font-size: var(--text-xl);
-    scroll-margin-top: calc(var(--header-height) + 1.75rem);
+    margin-top: 32px;
   }
 
   .prose h4 {
-    margin-top: 1.85rem;
-    margin-bottom: 0.6rem;
-    font-size: var(--text-lg);
-    scroll-margin-top: calc(var(--header-height) + 1.75rem);
+    margin-top: 24px;
+  }
+
+  .prose :is(h2, h3, h4) + * {
+    margin-top: 12px;
+  }
+
+  .prose > :first-child {
+    margin-top: 0;
   }
 
   .prose strong {
-    color: var(--text-primary);
     font-weight: 600;
+    color: var(--text-primary);
   }
 
-  .prose a:not(.btn):not(.card-link) {
-    color: var(--accent);
+  .prose a {
+    color: var(--accent-text);
     text-decoration: underline;
     text-decoration-color: var(--accent-border);
     text-underline-offset: 3px;
-    transition: text-decoration-color var(--duration-fast) var(--ease-out);
   }
 
-  .prose a:not(.btn):not(.card-link):hover {
-    text-decoration-color: var(--accent);
+  .prose a:hover {
+    text-decoration-color: currentColor;
   }
 
-  .prose ul,
-  .prose ol {
-    padding-left: 1.5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
+  .prose :is(ul, ol) {
+    padding-left: 22px;
+  }
+
+  .prose li + li {
+    margin-top: 6px;
   }
 
   .prose li::marker {
@@ -63,264 +86,138 @@
   }
 
   .prose blockquote {
-    margin: 1.75rem 0;
-    padding: 1.1rem 1.35rem;
-    border-left: 3px solid var(--accent);
-    background: var(--bg-surface);
-    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-    color: var(--text-secondary);
+    padding-left: 18px;
+    border-left: 2px solid var(--border-strong);
+    color: var(--text-primary);
   }
 
   .prose hr {
-    border: none;
-    height: 1px;
-    background: var(--border-subtle);
-    margin: 2.75rem 0;
+    margin-block: 40px;
+    border: 0;
+    border-top: 1px solid var(--border-subtle);
   }
 
-  .prose :not(pre) > code {
-    font-family: var(--font-mono);
+  .prose img {
+    border-radius: var(--radius-sm);
+  }
+
+  .prose :not(pre) > code,
+  .inline-code {
+    padding: 2px 5px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-xs);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
     font-size: 0.84em;
-    padding: 0.18em 0.48em;
-    border-radius: var(--radius-xs);
-    background: var(--bg-elevated);
-    border: 1px solid var(--border-subtle);
-    color: var(--text-primary);
   }
 
-  /* IDE Code Window Wrapper (progressively created around pre.astro-code) */
-  .code-wrapper {
-    position: relative;
-    margin: 2rem 0;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-default);
-    background: var(--code-bg);
-    overflow: hidden;
-    box-shadow: var(--shadow-sm);
-  }
-
-  .code-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.62rem 1rem;
-    background: var(--code-header-bg);
-    border-bottom: 1px solid var(--border-subtle);
-    font-family: var(--font-sans);
-    font-size: 0.76rem;
-  }
-
-  .code-header-left {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    min-width: 0;
-  }
-
-  .code-lang-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.18rem 0.52rem;
-    border-radius: 5px;
-    background: var(--bg-elevated);
-    border: 1px solid var(--border-subtle);
-    color: var(--text-secondary);
-    font-family: var(--font-sans);
-    font-size: 0.68rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    flex-shrink: 0;
-  }
-
-  .code-lang-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--accent);
-  }
-
-  .code-lang-pill[data-lang='cpp'] .code-lang-dot,
-  .code-lang-pill[data-lang='c++'] .code-lang-dot,
-  .code-lang-pill[data-lang='hlsl'] .code-lang-dot {
-    background: #61afef;
-  }
-  .code-lang-pill[data-lang='csharp'] .code-lang-dot,
-  .code-lang-pill[data-lang='cs'] .code-lang-dot {
-    background: #38c98a;
-  }
-  .code-lang-pill[data-lang='ini'] .code-lang-dot,
-  .code-lang-pill[data-lang='json'] .code-lang-dot {
-    background: #e5c07b;
-  }
-  .code-lang-pill[data-lang='bash'] .code-lang-dot,
-  .code-lang-pill[data-lang='sh'] .code-lang-dot {
-    background: #98c379;
-  }
-  .code-lang-pill[data-lang='ts'] .code-lang-dot,
-  .code-lang-pill[data-lang='tsx'] .code-lang-dot {
-    background: #5aa9ff;
-  }
-
-  .code-filename {
-    font-family: var(--font-mono);
-    font-size: 0.76rem;
-    color: var(--text-primary);
-    font-weight: 500;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  /* Shiki Dual-Theme Code Blocks (JetBrains Mono) */
-  .prose pre.astro-code,
-  .code-block pre.astro-code {
-    position: relative;
-    margin: 2rem 0;
-    padding: 1.15rem 0;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-default);
-    background-color: var(--code-bg) !important;
-    overflow-x: auto;
-    font-family: var(--font-mono);
-    font-size: 0.855rem;
-    line-height: 1.72;
-    box-shadow: var(--shadow-sm);
-  }
-
-  .code-wrapper pre.astro-code {
-    margin: 0;
-    border: none;
-    border-radius: 0;
-    box-shadow: none;
-  }
-
-  .prose pre.astro-code code {
-    display: grid;
-    min-width: max-content;
-  }
-
-  .prose pre.astro-code .line {
-    padding-inline: 1.25rem;
-    min-height: 1.72em;
-    border-left: 2.5px solid transparent;
-  }
-
-  /* Optional IDE Line Numbers */
-  .prose pre.astro-code[data-line-numbers='true'] code {
-    counter-reset: code-line;
-  }
-
-  .prose pre.astro-code[data-line-numbers='true'] .line {
-    padding-left: 0.85rem;
-  }
-
-  .prose pre.astro-code[data-line-numbers='true'] .line::before {
-    counter-increment: code-line;
-    content: counter(code-line);
-    display: inline-block;
-    width: 1.9rem;
-    margin-right: 1.05rem;
-    text-align: right;
-    color: var(--code-line-num);
-    font-size: 0.76rem;
-    user-select: none;
-  }
-
-  /* Highlighted & Diff Lines */
-  .prose pre.astro-code .line[data-highlighted='true'] {
-    background: var(--code-highlight-bg);
-    border-left-color: var(--accent);
-  }
-
-  .prose pre.astro-code .line[data-diff='add'] {
-    background: var(--code-diff-add-bg);
-    border-left-color: var(--code-diff-add-bar);
-  }
-
-  .prose pre.astro-code .line[data-diff='remove'] {
-    background: var(--code-diff-del-bg);
-    border-left-color: var(--code-diff-del-bar);
-  }
-
-  [data-theme='dark'] .astro-code,
-  [data-theme='dark'] .astro-code span {
-    color: var(--shiki-dark) !important;
-    background-color: transparent !important;
-  }
-
-  [data-theme='light'] .astro-code,
-  [data-theme='light'] .astro-code span {
-    color: var(--shiki-light) !important;
-    background-color: transparent !important;
-  }
-
-  .code-copy-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.32rem 0.64rem;
-    border-radius: var(--radius-xs);
-    background: var(--bg-elevated);
-    border: 1px solid var(--border-default);
-    color: var(--text-secondary);
-    font-family: var(--font-sans);
-    font-size: 0.74rem;
-    font-weight: 500;
-    flex-shrink: 0;
-    transition:
-      color var(--duration-fast) var(--ease-out),
-      border-color var(--duration-fast) var(--ease-out),
-      background-color var(--duration-fast) var(--ease-out);
-  }
-
-  .code-copy-btn:hover {
-    color: var(--text-primary);
-    border-color: var(--border-strong);
-  }
-
-  .code-copy-btn[data-copied='true'] {
-    color: var(--status-tip);
-    border-color: var(--status-tip);
-  }
-
-  /* Responsive Markdown Tables */
+  /* Markdown tables scroll inside their own frame on small screens */
   .prose table {
+    display: block;
     width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
     border-collapse: collapse;
     font-size: var(--text-sm);
-    margin: 2rem 0;
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-md);
-    overflow: hidden;
-    display: block;
-    overflow-x: auto;
+    line-height: 20px;
   }
 
-  .prose thead {
-    background: var(--bg-elevated);
-  }
-
-  .prose th,
-  .prose td {
-    padding: 0.85rem 1.15rem;
+  .prose :is(th, td) {
+    min-width: 140px;
+    padding: 11px 16px;
     text-align: left;
+    vertical-align: top;
     border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .prose td:last-child {
+    width: 100%;
   }
 
   .prose th {
-    font-family: var(--font-sans);
-    font-size: 0.74rem;
-    font-weight: 650;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text-primary);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: var(--bg-elevated);
   }
 
   .prose tbody tr:last-child td {
-    border-bottom: none;
+    border-bottom: 0;
+  }
+
+  /* Kit blocks get more air than paragraphs, except when nested */
+  .prose .kit-block {
+    margin-block: 24px;
+  }
+
+  .prose .kit-block .kit-block {
+    margin-block: 14px 0;
+  }
+
+  .doc-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: var(--prose-max);
+    margin-top: 48px;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .doc-footer a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .doc-pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    max-width: var(--prose-max);
+    margin-top: 16px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .doc-pager a {
+    display: grid;
+    gap: 4px;
+    padding: 15px 18px;
+    border: 1px solid var(--border-default);
+    border-radius: 8px;
+    background: var(--bg-surface);
+  }
+
+  .doc-pager a:hover {
+    border-color: var(--accent-border);
+  }
+
+  .doc-pager [data-next] {
+    grid-column: 2;
+    text-align: right;
+  }
+
+  .doc-pager small {
+    font-size: var(--text-2xs);
+    color: var(--text-muted);
+  }
+
+  .doc-pager strong {
+    font-size: var(--text-md);
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--accent-text);
+  }
+
+  @media (max-width: 560px) {
+    .doc-pager {
+      grid-template-columns: 1fr;
+    }
+    .doc-pager [data-next] {
+      grid-column: auto;
+    }
   }
 }

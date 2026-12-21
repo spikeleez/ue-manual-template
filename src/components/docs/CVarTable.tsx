@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Check, Copy, Search, Terminal } from 'lucide-react';
+import { Search } from 'lucide-react';
+import { useCopy } from '@components/ui/useCopy';
 
 export interface CVarItem {
   /** Console variable name (e.g. "r.MyPlugin.Quality") */
@@ -17,136 +18,107 @@ export interface CVarTableProps {
 }
 
 /**
- * Searchable, category-filterable Console Variable (`CVar`) & Engine Settings
- * inspector with one-click command copy (`r.MyPlugin.Quality 2`).
+ * Searchable, category-filterable console variable inspector with one-click
+ * command copy (`r.MyPlugin.Quality 2`).
  */
-export default function CVarTable({
-  items,
-  title = 'Console Variables (CVars)',
-}: CVarTableProps) {
+export default function CVarTable({ items, title = 'Console variables' }: CVarTableProps) {
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('All');
-  const [copiedName, setCopiedName] = useState<string | null>(null);
+  const [category, setCategory] = useState('');
+  const { copied, copy } = useCopy();
 
   const categories = useMemo(() => {
-    const unique = Array.from(new Set(items.map((i) => i.category).filter(Boolean) as string[]));
-    return unique.length > 1 ? ['All', ...unique] : [];
+    const counts = new Map<string, number>();
+    for (const { category: cat } of items) {
+      if (cat) counts.set(cat, (counts.get(cat) ?? 0) + 1);
+    }
+    return counts.size > 1 ? [...counts] : [];
   }, [items]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return items.filter((item) => {
-      if (category !== 'All' && item.category !== category) return false;
-      if (!q) return true;
-      return `${item.name} ${item.description} ${item.category || ''}`.toLowerCase().includes(q);
-    });
-  }, [items, query, category]);
-
-  const copyCommand = async (item: CVarItem) => {
-    const cmd = `${item.name} ${item.defaultValue}`;
-    try {
-      await navigator.clipboard.writeText(cmd);
-      setCopiedName(item.name);
-      window.setTimeout(() => setCopiedName(null), 1500);
-    } catch {
-      // Ignore clipboard failures in restricted environments
-    }
-  };
+  const q = query.trim().toLowerCase();
+  const filtered = items.filter(
+    (item) =>
+      (!category || item.category === category) &&
+      `${item.name} ${item.description} ${item.category ?? ''}`.toLowerCase().includes(q)
+  );
 
   return (
-    <div className="cvar-card">
-      <div className="cvar-toolbar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600, fontSize: '0.88rem', color: 'var(--text-primary)' }}>
-          <Terminal size={15} style={{ color: 'var(--accent)' }} />
-          <span>{title}</span>
-        </div>
-
-        <div className="cvar-search">
-          <Search size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+    <section className="cvars kit-block" aria-label={title}>
+      <div className="cvars-bar">
+        <strong>{title}</strong>
+        <label className="filter-input">
+          <Search size={13} aria-hidden="true" />
           <input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter CVars..."
-            aria-label="Filter console variables"
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Filter r.*"
+            aria-label={`Filter ${title}`}
           />
-        </div>
+        </label>
       </div>
 
       {categories.length > 0 && (
-        <div className="cvar-cats">
-          {categories.map((cat) => (
+        <div className="cvars-cats" role="group" aria-label="Category">
+          <button type="button" className="pill" aria-pressed={!category} onClick={() => setCategory('')}>
+            All ({items.length})
+          </button>
+          {categories.map(([cat, count]) => (
             <button
               key={cat}
               type="button"
-              className="hub-pill"
-              data-active={category === cat}
-              onClick={() => setCategory(cat)}
+              className="pill"
+              aria-pressed={category === cat}
+              onClick={() => setCategory(category === cat ? '' : cat)}
             >
-              {cat}
+              {cat} ({count})
             </button>
           ))}
         </div>
       )}
 
-      <div style={{ overflowX: 'auto' }}>
-        <table className="param-table">
-          <thead>
-            <tr>
-              <th>Console Variable</th>
-              <th>Type / Default</th>
-              <th>Description</th>
-              <th style={{ width: '92px' }}>Command</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.length === 0 ? (
-              <tr>
-                <td colSpan={4} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '1.5rem' }}>
-                  No console variables matched &ldquo;{query}&rdquo;.
-                </td>
-              </tr>
-            ) : (
-              filtered.map((item) => (
-                <tr key={item.name}>
-                  <td>
-                    <span className="param-name">{item.name}</span>
-                    {item.category && (
-                      <span className="mono" style={{ display: 'block', fontSize: '0.68rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                        {item.category}
-                      </span>
-                    )}
-                  </td>
-                  <td>
-                    <span className="param-type">{item.type}</span>
-                    <div className="mono" style={{ fontSize: '0.76rem', marginTop: '4px', color: 'var(--text-primary)' }}>
-                      = {item.defaultValue}
-                    </div>
-                    {item.range && (
-                      <div className="mono" style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>
-                        [{item.range}]
-                      </div>
-                    )}
-                  </td>
-                  <td>{item.description}</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="code-copy-btn"
-                      data-copied={copiedName === item.name ? 'true' : undefined}
-                      onClick={() => copyCommand(item)}
-                      aria-label={`Copy command ${item.name} ${item.defaultValue}`}
-                    >
-                      {copiedName === item.name ? <Check size={12} /> : <Copy size={12} />}
-                      {copiedName === item.name ? 'Copied' : 'Copy'}
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
+      <ul className="cvars-list">
+        {filtered.map((item) => (
+          <li key={item.name}>
+            <div className="cvar-main">
+              <code>
+                <b>{item.name}</b> <span>= {item.defaultValue}</span>
+              </code>
+              <p>{item.description}</p>
+            </div>
+            <div className="cvar-side">
+              <code className="tag">
+                {item.type}
+                {item.range ? ` ${item.range}` : ''}
+              </code>
+              {item.category && <span className="tag">{item.category}</span>}
+              <button
+                type="button"
+                className="copy-btn"
+                data-copied={copied === item.name || undefined}
+                onClick={() => copy(`${item.name} ${item.defaultValue}`, item.name)}
+                aria-label={`Copy ${item.name} ${item.defaultValue}`}
+              >
+                {copied === item.name ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+          </li>
+        ))}
+        {filtered.length === 0 && (
+          <li className="cvars-empty" role="status">
+            No variable matches this filter.
+            <button
+              type="button"
+              className="copy-btn"
+              onClick={() => {
+                setQuery('');
+                setCategory('');
+              }}
+            >
+              Clear filters
+            </button>
+          </li>
+        )}
+      </ul>
+    </section>
   );
 }

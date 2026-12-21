@@ -1,6 +1,8 @@
-import { useState } from 'react';
-import { Layers, Maximize2, X } from 'lucide-react';
+import { useId, useState } from 'react';
+import { Maximize2 } from 'lucide-react';
 import { withBase } from '@utils/url';
+import { handleTabKeys } from '@components/ui/tabs';
+import Lightbox from './Lightbox';
 
 export interface RenderPassItem {
   label: string;
@@ -16,8 +18,8 @@ export interface RenderPassViewerProps {
 }
 
 /**
- * Multi-pass viewport switcher (e.g. Final Lit / Clay Wireframe / Material Lookdev /
- * Shader Complexity / LOD0 vs LOD3) with instant switching and fullscreen Lightbox.
+ * Viewport buffer switcher (Final Lit / Clay / Shader Complexity / LOD…) with
+ * instant tabs and fullscreen inspection across every pass.
  */
 export default function RenderPassViewer({
   passes,
@@ -25,90 +27,77 @@ export default function RenderPassViewer({
 }: RenderPassViewerProps) {
   const [active, setActive] = useState(0);
   const [zoomed, setZoomed] = useState(false);
-
-  const current = passes[active] || passes[0];
+  const id = useId();
+  const current = passes[active];
   if (!current) return null;
 
   return (
-    <>
-      <figure className="media-frame">
-        <div className="media-chrome">
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-            <Layers size={13} style={{ color: 'var(--accent)' }} />
-            <span>{windowTitle}</span>
-          </span>
-
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem' }} role="tablist" aria-label="Render passes">
-            {passes.map((pass, idx) => (
-              <button
-                key={pass.label}
-                type="button"
-                role="tab"
-                className="kit-tab"
-                aria-selected={idx === active}
-                onClick={() => setActive(idx)}
-              >
-                {pass.label}
-              </button>
-            ))}
-          </div>
+    <figure className="frame kit-block">
+      <div className="frame-head frame-head-code">
+        <span className="frame-title">{windowTitle}</span>
+        <div className="pill-tabs" role="tablist" aria-label="Render passes" onKeyDown={handleTabKeys}>
+          {passes.map((pass, idx) => (
+            <button
+              key={pass.label}
+              type="button"
+              role="tab"
+              id={`${id}-tab-${idx}`}
+              aria-controls={`${id}-panel`}
+              aria-selected={idx === active}
+              tabIndex={idx === active ? 0 : -1}
+              onClick={() => setActive(idx)}
+            >
+              {pass.label}
+            </button>
+          ))}
         </div>
+      </div>
 
+      <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${active}`}>
         <button
           type="button"
-          className="media-trigger"
+          className="frame-media"
           onClick={() => setZoomed(true)}
-          aria-label={`Inspect ${current.label} fullscreen`}
+          aria-label={`Inspect fullscreen: ${current.alt}`}
         >
-          <img
-            key={current.src}
-            src={withBase(current.src)}
-            alt={current.alt}
-            loading="lazy"
-            decoding="async"
-            style={{ aspectRatio: '16 / 9', objectFit: 'cover' }}
-          />
-          <span className="media-zoom-hint">
-            <Maximize2 size={12} />
-            {current.meta || current.label}
+          {/* All passes stay mounted so switching never flashes an empty viewport */}
+          <span className="pass-stack">
+            {passes.map((pass, idx) => (
+              <img
+                key={pass.src + idx}
+                src={withBase(pass.src)}
+                alt={idx === active ? pass.alt : ''}
+                data-active={idx === active || undefined}
+                loading="lazy"
+                decoding="async"
+              />
+            ))}
+          </span>
+          <span className="frame-hint" aria-hidden="true">
+            <Maximize2 size={12} /> Inspect
           </span>
         </button>
-
-        {current.description && (
-          <figcaption className="media-caption">
+        {(current.description || current.meta) && (
+          <figcaption className="frame-caption">
             <span>{current.description}</span>
-            {current.meta && <span style={{ fontWeight: 550 }}>{current.meta}</span>}
+            {current.meta && <code>{current.meta}</code>}
           </figcaption>
         )}
-      </figure>
+      </div>
 
       {zoomed && (
-        <div
-          className="lightbox-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-label={current.alt}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setZoomed(false);
-          }}
-        >
-          <button
-            type="button"
-            className="lightbox-close"
-            onClick={() => setZoomed(false)}
-            aria-label="Close preview"
-          >
-            <X size={20} />
-          </button>
-          <div className="lightbox-stage">
-            <img src={withBase(current.src)} alt={current.alt} />
-            <p className="lightbox-caption">
-              <strong>{current.label}</strong>
-              {current.description ? ` — ${current.description}` : ''}
-            </p>
-          </div>
-        </div>
+        <Lightbox
+          items={passes.map(({ src, alt, meta, label, description }) => ({
+            src,
+            alt,
+            meta,
+            caption: description ? `${label}: ${description}` : label,
+          }))}
+          index={active}
+          onIndexChange={setActive}
+          onClose={() => setZoomed(false)}
+        />
       )}
-    </>
+    </figure>
   );
 }

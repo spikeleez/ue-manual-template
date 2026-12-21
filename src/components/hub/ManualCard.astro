@@ -1,0 +1,48 @@
+---
+import { siteConfig, type ManualProjectConfig } from '@config/site.config';
+import { withBase } from '@utils/url';
+
+interface Props {
+  manual: ManualProjectConfig;
+  docCount?: number;
+}
+
+const { manual, docCount = 0 } = Astro.props;
+const status = manual.status ? manual.status.charAt(0).toUpperCase() + manual.status.slice(1) : undefined;
+---
+
+<article
+  class="manual-card"
+  data-accent={manual.accent ?? siteConfig.theme.accent}
+  data-category={manual.category}
+  data-engines={manual.engineVersions.join('|')}
+  data-text={`${manual.name} ${manual.tagline} ${manual.category}`.toLowerCase()}
+>
+  {
+    manual.coverImage && (
+      <div class="manual-cover">
+        <img src={withBase(manual.coverImage)} alt="" loading="lazy" decoding="async" />
+        <span>{manual.category}</span>
+      </div>
+    )
+  }
+  <div class="manual-body">
+    <header>
+      <h3><a href={withBase(manual.entryHref)}>{manual.name}</a></h3>
+      <span class="tag">v{manual.version}{status && ` · ${status}`}</span>
+    </header>
+    <p>{manual.tagline}</p>
+    <div class="manual-meta">
+      {manual.engineVersions.map((version) => <span class="tag">{version}</span>)}
+      <span>{docCount} {docCount === 1 ? 'page' : 'pages'}</span>
+      {
+        manual.externalUrl && (
+          <a class="manual-external" href={manual.externalUrl} target="_blank" rel="noopener noreferrer">
+            Get the plugin
+          </a>
+        )
+      }
+      <span class="manual-open" aria-hidden="true">Open manual →</span>
+    </div>
+  </div>
+</article>

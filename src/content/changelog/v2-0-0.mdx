@@ -1,0 +1,31 @@
+---
+version: '2.0.0'
+title: 'The workstation redesign'
+date: 2026-12-21
+engineVersions: ['UE 5.3', 'UE 5.4', 'UE 5.5']
+tag: 'breaking'
+summary: 'A new shell modelled on an engine editor: command rail, workspace bar and page inspector. Every block was redrawn to match.'
+changes:
+  - type: added
+    text: 'Command rail with `G` + letter shortcuts, breadcrumbs, and a page inspector with Markdown copy.'
+  - type: added
+    text: 'Appearance panel: dark, light or system theme, plus a reader-selected accent.'
+  - type: added
+    text: 'Search scoped by manual, a site-wide `announcement` banner, and an optional `/dev` console.'
+  - type: added
+    text: 'Shared fullscreen lightbox with 100% zoom, filmstrip, download and keyboard control.'
+  - type: changed
+    text: 'The top header is gone. `nav` entries now need an `icon`, and `footer.columns` became `footer.links`.'
+  - type: changed
+    text: 'Accents are plain colors (`--accent`, `--accent-text`, `--accent-ink`) instead of HSL channels.'
+  - type: changed
+    text: 'Code windows render at build time, so they no longer shift the page or need JavaScript.'
+  - type: fixed
+    text: 'Dates no longer show one day early in time zones behind UTC.'
+  - type: fixed
+    text: 'Markdown styles no longer leak into kit blocks, and `// [!code ++]` markers are removed from the output.'
+  - type: fixed
+    text: 'Pages with an unknown `manual` id stay in the sidebar, and `.md` pages get a correct edit link.'
+  - type: removed
+    text: '`SiteHeader`, `ThemeToggle` and `SmoothScroll` components, and the HSL accent variables.'
+---

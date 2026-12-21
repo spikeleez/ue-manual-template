@@ -35,76 +35,51 @@ const {
   cppSignature,
 } = Astro.props;
 
+/** Pin hues follow the Unreal Blueprint editor, tuned to stay legible in both themes. */
 const pinColors: Record<BlueprintPinType, string> = {
-  exec: '#f3f4f6',
-  bool: '#c92a2a',
-  int: '#20c997',
-  float: '#74c63c',
-  string: '#e64980',
-  name: '#b197fc',
-  vector: '#f59f00',
-  object: '#339af0',
-  struct: '#4263eb',
-  enum: '#15aabf',
+  exec: 'var(--text-primary)',
+  bool: '#ef4444',
+  int: '#2dd4bf',
+  float: '#4ade80',
+  string: '#e879c6',
+  name: '#c084fc',
+  vector: '#fbbf24',
+  object: '#38bdf8',
+  struct: '#6d8cf5',
+  enum: '#a78bfa',
 };
 
-const kindLabels: Record<NonNullable<Props['kind']>, string> = {
-  function: 'FUNCTION',
-  pure: 'PURE',
-  event: 'EVENT',
-  macro: 'MACRO',
-  latent: 'LATENT',
-};
+const columns = [
+  { side: 'in', pins: inputs },
+  { side: 'out', pins: outputs },
+] as const;
 ---
 
-<div class="bp-node" data-kind={kind}>
-  <div class="bp-header">
+<div class="bp-node kit-block" data-kind={kind}>
+  <div class="bp-node-head">
     <div>
-      <div class="bp-title">{title}</div>
-      {subtitle && <div class="bp-subtitle">{subtitle}</div>}
+      <strong>{title}</strong>
+      {subtitle && <small>{subtitle}</small>}
     </div>
-    <span class="bp-kind-tag">{kindLabels[kind]}</span>
+    <span class="bp-kind">{kind}</span>
   </div>
 
-  <div class="bp-body">
-    <div class="bp-col bp-inputs">
-      {
-        inputs.map((pin) => (
-          <div class="bp-pin">
-            <span
-              class={pin.type === 'exec' ? 'bp-pin-exec' : 'bp-pin-dot'}
-              style={`--pin-color:${pinColors[pin.type]}`}
-              aria-hidden="true"
-            />
-            <span class="bp-pin-name">{pin.name}</span>
-            {pin.defaultValue && <span class="bp-pin-default">{pin.defaultValue}</span>}
-          </div>
-        ))
-      }
-    </div>
-
-    <div class="bp-col bp-outputs">
-      {
-        outputs.map((pin) => (
-          <div class="bp-pin bp-pin-right">
-            <span class="bp-pin-name">{pin.name}</span>
-            <span
-              class={pin.type === 'exec' ? 'bp-pin-exec' : 'bp-pin-dot'}
-              style={`--pin-color:${pinColors[pin.type]}`}
-              aria-hidden="true"
-            />
-          </div>
-        ))
-      }
-    </div>
+  <div class="bp-pins">
+    {
+      columns.map(({ side, pins }) => (
+        <ul data-side={side} aria-label={side === 'in' ? 'Inputs' : 'Outputs'}>
+          {pins.map((pin) => (
+            <li>
+              <i data-exec={pin.type === 'exec' ? '' : undefined} style={`--pin:${pinColors[pin.type]}`} aria-hidden="true" />
+              <span>{pin.name}</span>
+              {pin.type !== 'exec' && <code>{pin.type}</code>}
+              {pin.defaultValue && <code class="bp-default">{pin.defaultValue}</code>}
+            </li>
+          ))}
+        </ul>
+      ))
+    }
   </div>
 
-  {
-    cppSignature && (
-      <div class="bp-footer">
-        <span class="mono" style="font-size:0.7rem;color:var(--text-muted);">C++</span>
-        <code class="bp-cpp-sig">{cppSignature}</code>
-      </div>
-    )
-  }
+  {cppSignature && <pre class="bp-signature" tabindex="0"><code>{cppSignature}</code></pre>}
 </div>

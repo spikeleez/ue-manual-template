@@ -16,37 +16,26 @@ interface Props {
 const { params, nameLabel = 'Property' } = Astro.props;
 ---
 
-<div class="param-table-wrap">
-  <table class="param-table">
+<div class="params kit-block" tabindex="0" role="region" aria-label={`${nameLabel} reference`}>
+  <table>
     <thead>
       <tr>
-        <th>{nameLabel}</th>
-        <th>Type</th>
-        <th>Default</th>
-        <th>Description</th>
+        <th scope="col">{nameLabel}</th>
+        <th scope="col">Type</th>
+        <th scope="col">Default</th>
+        <th scope="col">Description</th>
       </tr>
     </thead>
     <tbody>
       {
         params.map((item) => (
           <tr>
-            <td>
-              <span class="param-name">{item.name}</span>
-              {item.required && (
-                <span
-                  class="mono"
-                  style="display:block;font-size:0.68rem;color:var(--status-warn);margin-top:2px;"
-                >
-                  required
-                </span>
-              )}
-            </td>
-            <td>
-              <span class="param-type">{item.type}</span>
-            </td>
-            <td>
-              <code style="font-size:0.8rem;">{item.default ?? '—'}</code>
-            </td>
+            <th scope="row">
+              <code>{item.name}</code>
+              {item.required && <span class="param-required">required</span>}
+            </th>
+            <td><code class="param-type">{item.type}</code></td>
+            <td>{item.default ? <code>{item.default}</code> : <span class="text-muted">—</span>}</td>
             <td>{item.description}</td>
           </tr>
         ))

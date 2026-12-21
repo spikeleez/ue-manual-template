@@ -14,13 +14,15 @@ It supports two first-class modes from the exact same codebase:
 
 ### Non-Negotiable Principles
 - **No Hardcoding:** Never hardcode plugin names, repo URLs, engine versions, or navigation items inside layouts or components. Always read from `src/config/site.config.ts` or frontmatter.
-- **No Utility-Framework Lock-In:** This project uses **layered Vanilla CSS** (`@layer reset, tokens, base, layout, components, prose, utilities;`) with semantic CSS Custom Properties in `src/styles/tokens.css`. **Do NOT install Tailwind CSS** unless the user explicitly asks for it.
+- **No Utility-Framework Lock-In:** This project uses **layered Vanilla CSS** (`@layer reset, tokens, base, layout, prose, components, utilities;`) with semantic CSS Custom Properties in `src/styles/tokens.css`. **Do NOT install Tailwind CSS** unless the user explicitly asks for it.
 - **Studio-Grade Restraint:**
   - Typography is **Inter** for **everything in the UI, headings, labels, badges, tables, and body text** (with OpenType features `cv02`, `cv03`, `cv04`, `cv11`), and **JetBrains Mono** **exclusively for code** (`<pre>`, `<code>`, `<kbd>`, C++/HLSL signatures, file paths, and API symbols). Never apply `font-mono` / `.mono` to regular UI headings, eyebrows, or buttons.
   - Avoid visual clichés: no purple-on-dark neon gradients, no pulsing "new" pill badges above hero headlines, no gradient text fills on keywords, no distracting grid/mesh wallpaper backgrounds, and no excessive card nesting.
   - Every new UI block MUST look legible and high-contrast in **both** `[data-theme="dark"]` and `[data-theme="light"]`.
   - Every animation, smooth scroll, or particle effect MUST respect `prefers-reduced-motion`.
-- **GitHub Pages Subpath Safety:** Every internal route (`href`) and static asset (`public/media/...`) MUST pass through `withBase()` from `src/utils/url.ts`. Never assume the site is hosted at `/`; forks are commonly hosted at `https://<user>.github.io/<repo-name>/`.
+- **Workstation look:** 1px hairlines, flat surfaces, small radii, one accent. Depth comes from `--bg-*` steps; shadows are only for popovers and modals. Use the accent for state and actions, not decoration. Text in the accent color MUST use `--accent-text` (never `--accent`), and text on an accent fill MUST use `--accent-ink`.
+- **Keyboard-first:** Every interactive block works with the keyboard and keeps a visible focus ring. Modals are native `<dialog>` elements opened with `showModal()`.
+- **GitHub Pages Subpath Safety:** Every internal route (`href`) and static asset (`public/media/...`) MUST pass through `withBase()` from `src/utils/url.ts`. Plain Markdown links and images (`[x](/docs/y)`) are prefixed at build time by `astro.config.mjs`; raw HTML and component code are not. Never assume the site is hosted at `/`; forks are commonly hosted at `https://<user>.github.io/<repo-name>/`.
 
 ---
 
@@ -31,20 +33,24 @@ It supports two first-class modes from the exact same codebase:
 ├── astro.config.mjs                 # Auto GitHub Pages site/base + Shiki IDE code transformer
 ├── src/
 │   ├── config/site.config.ts        # Single source of truth: branding, manuals[], nav, features
+│   ├── config/icons.ts              # Stroke icon paths used by the shell (`IconName`)
 │   ├── content.config.ts            # Zod schemas for `docs` and `changelog` collections
 │   ├── utils/
 │   │   ├── url.ts                   # `withBase()`, `stripBase()`, `isActivePath()`
+│   │   ├── nav.ts                   # Hub mode, rail destinations, breadcrumbs
 │   │   └── docs.ts                  # Manual-scoped sidebar builder & prev/next pagination
+│   ├── scripts/shell.ts             # Theme, accent, drawers, copy buttons, shortcuts, smooth scroll
 │   ├── layouts/
-│   │   ├── BaseLayout.astro         # HTML shell, Inter/JetBrains fonts, theme boot, IDE code chrome
-│   │   └── DocsLayout.astro         # 3-column docs shell (Manual Switcher, Sidebar, Prose, ToC)
+│   │   ├── BaseLayout.astro         # HTML shell: command rail, workspace bar, mobile bar, theme boot
+│   │   └── DocsLayout.astro         # Docs shell: manual switcher, sidebar, prose, page inspector
 │   ├── pages/
 │   │   ├── index.astro              # Modular landing showcase (freely editable/removable)
 │   │   ├── hub.astro                # Multi-plugin Documentation Hub directory
 │   │   ├── docs/index.astro         # Auto-discovered docs overview
 │   │   ├── docs/[...slug].astro     # Static dynamic route for all MDX docs
-│   │   ├── changelog.astro          # Version history page
-│   │   ├── search-index.json.ts     # Dev-mode fallback index for SearchModal
+│   │   ├── changelog.astro          # Release timeline (`changes[]` rows from frontmatter)
+│   │   ├── dev/[...slug].astro      # Optional static Dev Console (`features.devConsole`)
+│   │   ├── search-index.json.ts     # Search suggestions, and full search during `npm run dev`
 │   │   └── 404.astro                # Static 404 page for GitHub Pages
 │   ├── content/
 │   │   ├── docs/**/*.{md,mdx}       # Documentation pages (auto-routed & Pagefind-indexed)
@@ -52,10 +58,10 @@ It supports two first-class modes from the exact same codebase:
 │   ├── styles/
 │   │   ├── index.css                # Strict CSS cascade layer order
 │   │   ├── tokens.css               # All colors, dark/light surfaces, accent presets, typography
-│   │   ├── reset.css / base.css     # Reset, reduced-motion safety, Inter typography, focus rings
-│   │   ├── layout.css               # Header, 3-column docs grid, sidebar, manual switcher, footer
-│   │   ├── components.css           # All interactive kit components & Hub styles
-│   │   └── prose.css                # Markdown typography & IDE Shiki code window styling
+│   │   ├── reset.css / base.css     # Reset, reduced-motion safety, typography, focus rings
+│   │   ├── layout.css               # Rail, workspace bar, docs grid, drawers, inspector, footer
+│   │   ├── components.css           # All kit blocks, media frames, code windows, search, Hub
+│   │   └── prose.css                # Markdown typography
 │   └── components/                  # See Component Inventory below
 ├── public/
 │   ├── media/                       # Screenshots, posters, local .mp4/.webm viewport loops
@@ -93,11 +99,17 @@ Always hydrate React islands (`.tsx`) with `client:visible` (below the fold) or 
 | `ParamTable` | Astro | Structured `UPROPERTY`, Blueprint Pin, or API parameter table (`name`, `type`, `default`, `required`, `description`) |
 | `FileTree` | Astro | IDE-style `.uplugin` / module folder structure with badges (`Runtime`, `Editor`, `HLSL`) and highlighted rows |
 | `ShortcutBar` | Astro | Editor hotkey / shortcut cheat-sheet grid |
-| `Accordion` | React | Motion-animated collapsible Troubleshooting, Packaging Error, and Migration FAQ panels |
+| `Accordion` | React | Native `<details>` panels for Troubleshooting, Packaging Error, and Migration FAQ panels |
 | `EngineCompat` | Astro | Engine version & platform badge strip (`UE 5.3–5.5`, `Win64`, `Linux`, `macOS`) |
 | `Callout` | Astro | Semantic callout box (`variant`: `note \| tip \| warning \| danger \| engine`) |
 | `Steps` + `StepItem` | Astro | Numbered installation / setup guides |
 | `FeatureCard` | Astro | Clean modular link or capability card |
+
+### Conventions for New Blocks
+- Put `kit-block` on the root element: it sets the vertical rhythm inside prose.
+- Style it in `src/styles/components.css`, reusing `.frame`, `.code-head`, `.tag`, `.chip`, `.pill`, `.copy-btn` and `.btn` before adding classes. No inline styles, except values computed from props.
+- React islands: copy with `useCopy()` and move between tabs with `handleTabKeys` (`src/components/ui/`); fullscreen images go through `media/Lightbox.tsx`.
+- Render meaningful HTML on the server, so content is searchable and readable without JavaScript.
 
 ### Motion, Scroll & Ambient FX (`src/components/motion/`, `src/components/fx/`)
 | Component | Type | Best Use Case |
@@ -110,7 +122,7 @@ Always hydrate React islands (`.tsx`) with `client:visible` (below the fold) or 
 
 ## 4. IDE Code Block Formatting Conventions
 
-All Markdown/MDX fenced code blocks use **Shiki** (`one-dark-pro` in dark mode, `one-light` in light mode) with our built-in IDE transformer in `astro.config.mjs`:
+All Markdown/MDX fenced code blocks use **Shiki** (`one-dark-pro` in dark mode, `one-light` in light mode) with our built-in IDE transformer in `astro.config.mjs`, which renders the whole window (dots, filename, language, Copy) at build time:
 
 - **Add a filename header:** `` ```cpp title="Source/MyPlugin/Public/MySubsystem.h" ``
 - **Highlight specific lines:** `` ```cpp title="MyActor.cpp" {3,7-9} ``
@@ -124,11 +136,12 @@ All Markdown/MDX fenced code blocks use **Shiki** (`one-dark-pro` in dark mode, 
 When a user forks this repo and asks you to build documentation for their plugin(s):
 
 1. **Update `src/config/site.config.ts` first:**
-   - Set `site.name`, `site.tagline`, `site.description`, `site.lang` (e.g. `'pt-BR'` or `'en'`).
+   - Set `site.name`, `site.mark`, `site.hubLabel`, `site.tagline`, `site.description`, `site.lang` (e.g. `'pt-BR'` or `'en'`).
    - Update `engine` (`name`, `versions`, `platforms`, `repositoryUrl`, `editDocsBaseUrl`).
    - Configure `manuals[]`:
      - **Single plugin:** Replace the 3 sample entries with 1 entry for the user's plugin (`id: 'main'`).
      - **Multi-plugin Hub:** Add one entry per plugin, each with its own `id`, `category`, `version`, `engineVersions`, `entryHref`, and optional `accent`.
+   - Edit `nav` (each entry needs an `icon`), `footer`, and optionally `announcement`. Set `features.devConsole: false` to drop `/dev`.
    - Adjust `theme.accent` (`amber`, `cobalt`, `emerald`, `crimson`, or `custom` in `src/styles/tokens.css`).
 2. **Clean out starter sample docs:**
    - Replace/remove starter pages under `src/content/docs/` (`samples/*`, `components/*`, etc.) once the user's real docs are authored.

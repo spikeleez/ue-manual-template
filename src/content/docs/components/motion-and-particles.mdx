@@ -21,19 +21,19 @@ Use `<Reveal />` for crisp, spring-eased viewport entrances on cards, headings, 
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1.25rem;margin:2rem 0;">
   <Reveal client:visible direction="up" delay={0}>
     <div class="surface-card" style="padding:1.35rem;">
-      <div style="font-size:0.74rem;font-weight:650;letter-spacing:0.06em;color:var(--accent);">DIRECTION: UP</div>
+      <div style="font-size:0.74rem;font-weight:650;letter-spacing:0.06em;color:var(--accent-text);">DIRECTION: UP</div>
       <p style="margin-top:0.5rem;font-size:0.9rem;">Smooth vertical entrance triggered once in view.</p>
     </div>
   </Reveal>
   <Reveal client:visible direction="up" delay={0.08}>
     <div class="surface-card" style="padding:1.35rem;">
-      <div style="font-size:0.74rem;font-weight:650;letter-spacing:0.06em;color:var(--accent);">DELAY: 0.08s</div>
+      <div style="font-size:0.74rem;font-weight:650;letter-spacing:0.06em;color:var(--accent-text);">DELAY: 0.08s</div>
       <p style="margin-top:0.5rem;font-size:0.9rem;">Stagger sibling items effortlessly.</p>
     </div>
   </Reveal>
   <Reveal client:visible direction="up" delay={0.16}>
     <div class="surface-card" style="padding:1.35rem;">
-      <div style="font-size:0.74rem;font-weight:650;letter-spacing:0.06em;color:var(--accent);">DELAY: 0.16s</div>
+      <div style="font-size:0.74rem;font-weight:650;letter-spacing:0.06em;color:var(--accent-text);">DELAY: 0.16s</div>
       <p style="margin-top:0.5rem;font-size:0.9rem;">Zero JS cost until hydrated via client:visible.</p>
     </div>
   </Reveal>
@@ -53,7 +53,7 @@ Use `<ScrollChoreography />` when you want an element's scale or parallax depth 
 
 <ScrollChoreography client:visible effect="scale-in" intensity={24}>
   <div class="surface-card" style="padding:1.65rem;margin:2rem 0;border-color:var(--accent-border);">
-    <span style="font-size:0.74rem;font-weight:650;letter-spacing:0.06em;color:var(--accent);">GSAP SCROLLTRIGGER — SCRUBBED SCALE-IN</span>
+    <span style="font-size:0.74rem;font-weight:650;letter-spacing:0.06em;color:var(--accent-text);">GSAP SCROLLTRIGGER — SCRUBBED SCALE-IN</span>
     <p style="margin-top:0.55rem;">Scroll up and down past this container to see smooth scrubbed depth tracking synced with Lenis.</p>
   </div>
 </ScrollChoreography>
@@ -74,14 +74,14 @@ import ScrollChoreography from '@components/motion/ScrollChoreography';
   <div class="surface-card" style="position:relative;height:190px;overflow:hidden;padding:1.35rem;display:flex;flex-direction:column;justify-content:flex-end;">
     <ParticleField client:visible preset="embers" density={36} speed={1} />
     <div style="position:relative;z-index:2;">
-      <code style="font-size:0.76rem;color:var(--accent);">preset=&quot;embers&quot;</code>
+      <code style="font-size:0.76rem;color:var(--accent-text);">preset=&quot;embers&quot;</code>
       <p style="font-size:0.86rem;margin-top:0.35rem;">Rising warm sparks — ideal for dark engine hero banners.</p>
     </div>
   </div>
   <div class="surface-card" style="position:relative;height:190px;overflow:hidden;padding:1.35rem;display:flex;flex-direction:column;justify-content:flex-end;">
     <ParticleField client:visible preset="constellation" density={34} speed={0.9} />
     <div style="position:relative;z-index:2;">
-      <code style="font-size:0.76rem;color:var(--accent);">preset=&quot;constellation&quot;</code>
+      <code style="font-size:0.76rem;color:var(--accent-text);">preset=&quot;constellation&quot;</code>
       <p style="font-size:0.86rem;margin-top:0.35rem;">Connected technical node graph with pointer repulsion.</p>
     </div>
   </div>
@@ -126,5 +126,5 @@ import ScrollChoreography from '@components/motion/ScrollChoreography';
 />
 
 <Callout variant="engine" title="Smooth Scroll (Lenis)">
-  Global smooth wheel scrolling is powered by `Lenis` (`src/components/core/SmoothScroll.tsx`) and wired into `gsap.ticker` so ScrollTrigger never jitters. Toggle it globally in `siteConfig.features.smoothScroll`.
+  Global smooth wheel scrolling is powered by `Lenis` (`src/scripts/shell.ts`), loaded only when the feature is on and motion is allowed. Toggle it globally in `siteConfig.features.smoothScroll`.
 </Callout>
