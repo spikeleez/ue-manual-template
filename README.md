@@ -24,7 +24,7 @@ Works effortlessly in **two modes** from the same codebase:
 | **Motion & Particles** | **Motion 15** + **GSAP 3 + ScrollTrigger** + **Lenis** + Canvas `ParticleField` | Viewport reveals, scrubbed scroll choreography, smooth scroll, and 4 High-DPI particle presets (all respect `prefers-reduced-motion`) |
 | **Static Search** | **Pagefind** (`Cmd/Ctrl+K`) + dev fallback | Full-text search scoped per manual, with no external service or API key |
 | **Dev Console** | `/dev` (optional, static) | Drafts an announcement banner and lists page visibility. It has no login and stores nothing: publishing stays in GitHub |
-| **CI / CD & Security** | GitHub Actions (`deploy.yml`, `ci.yml`) + Dependabot | Automatic GitHub Pages subpath detection, strict typechecks, and least-privilege deploys |
+| **GitHub Pages Ready** | Auto `GITHUB_REPOSITORY` subpath detection + `.nojekyll` + copy-ready workflow in docs | Zero-config subpath handling (`/repo-name/` or custom domain) whenever a fork enables GitHub Pages |
 
 ---
 
@@ -51,9 +51,9 @@ Works effortlessly in **two modes** from the same codebase:
    - **Documentation & release notes:** `src/content/docs/**/*.mdx` and `src/content/changelog/**/*.mdx`
    - **Screenshots, posters & videos:** `public/media/`
 
-4. **Deploy to GitHub Pages:**
-   - In your fork go to **Settings → Pages → Build and deployment → Source → GitHub Actions**.
-   - Push to `main`. The workflow automatically resolves your repository subpath (`/repo-name/`), verifies types, builds static HTML + Pagefind search index, and deploys.
+4. **Deploy to GitHub Pages (in your fork):**
+   - Enable **Settings → Pages → Build and deployment → Source → GitHub Actions** in your fork.
+   - Copy the ready-to-use workflow snippet from `src/content/docs/guides/github-pages.mdx` into `.github/workflows/deploy.yml` and push to `main`.
 
 ---
 

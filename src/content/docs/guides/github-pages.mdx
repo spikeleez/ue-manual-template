@@ -1,34 +1,94 @@
 ---
 title: GitHub Pages Deployment
-description: Publish your fork automatically to GitHub Pages with zero manual base-path configuration, Pagefind search indexing, and optional custom domains.
+description: Publish your fork to GitHub Pages with automatic subpath detection, Pagefind search indexing, and optional custom domains.
 section: guides
 order: 2
-badge: CI / CD
+badge: Deploy
 updatedAt: 2026-12-21
 ---
 import Steps from '@components/docs/Steps.astro';
 import StepItem from '@components/docs/StepItem.astro';
 import Callout from '@components/docs/Callout.astro';
 
-The repository ships with a hardened GitHub Actions workflow (`.github/workflows/deploy.yml`) using GitHub's official Pages artifact actions (`actions/upload-pages-artifact` and `actions/deploy-pages`) with least-privilege permissions.
+This template intentionally does **not** ship an active workflow inside `.github/workflows/` so the template repository itself does not trigger unwanted deploys or failing runs before you enable GitHub Pages on your fork.
+
+When you are ready to publish your forked documentation site, copy the workflow below into `.github/workflows/deploy.yml`.
 
 ## Enable GitHub Pages on Your Fork
 
 <Steps>
-  <StepItem title="Open your forked repository settings">
-    Go to **Settings → Pages** in your GitHub repository.
+  <StepItem title="Enable GitHub Actions as the Pages source">
+    In your forked repository on GitHub, open **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
   </StepItem>
 
-  <StepItem title="Select GitHub Actions as the build source">
-    Under **Build and deployment → Source**, choose **GitHub Actions** (not "Deploy from a branch").
+  <StepItem title="Create .github/workflows/deploy.yml in your fork">
+    Add the following file to your fork and push to `main`:
+
+    ```yaml title=".github/workflows/deploy.yml"
+    name: Deploy to GitHub Pages
+
+    on:
+      push:
+        branches: ['main']
+      workflow_dispatch:
+
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - name: Checkout repository
+            uses: actions/checkout@v4
+
+          - name: Setup Node.js
+            uses: actions/setup-node@v4
+            with:
+              node-version: 22
+              cache: npm
+
+          - name: Install dependencies
+            run: npm ci
+
+          - name: Run typecheck & Astro diagnostics
+            run: npm run check
+
+          - name: Configure GitHub Pages
+            uses: actions/configure-pages@v5
+
+          - name: Build static site & Pagefind search index
+            env:
+              SITE_URL: ${{ vars.SITE_URL }}
+              BASE_PATH: ${{ vars.BASE_PATH }}
+            run: npm run build
+
+          - name: Upload Pages artifact
+            uses: actions/upload-pages-artifact@v3
+            with:
+              path: ./dist
+
+      deploy:
+        environment:
+          name: github-pages
+          url: ${{ steps.deployment.outputs.page_url }}
+        runs-on: ubuntu-latest
+        needs: build
+        steps:
+          - name: Deploy to GitHub Pages
+            id: deployment
+            uses: actions/deploy-pages@v4
+    ```
   </StepItem>
 
   <StepItem title="Push to main">
-    Every push to `main` (or manual dispatch from the **Actions** tab) runs:
-    1. `npm ci`
-    2. `npm run check` (Astro + TypeScript verification)
-    3. `npm run build` (Static site generation + Pagefind full-text search index)
-    4. Official Pages deployment to `https://<your-user>.github.io/<your-repo>/`
+    Every push to `main` (or manual run from the **Actions** tab) runs `npm run check`, builds the static site + Pagefind search index into `dist/`, and publishes to `https://<your-user>.github.io/<your-repo>/`.
   </StepItem>
 </Steps>
 
@@ -40,7 +100,7 @@ In `astro.config.mjs`, the template inspects GitHub's built-in `GITHUB_REPOSITOR
   - `site: "https://studio.github.io"`
   - `base: "/my-ue-plugin"`
 - If your repository is a user/org root site (`studio/studio.github.io`), it automatically sets `base: "/"`.
-- All internal links, favicons, screenshots, videos, and Pagefind chunks pass through `withBase()` so nothing ever 404s under a subpath.
+- All internal links, favicons, screenshots, Blueprint graphs, videos, and Pagefind chunks pass through `withBase()` so nothing ever 404s under a subpath.
 
 ## Using a Custom Domain
 
@@ -52,6 +112,6 @@ If you attach a custom domain (for example `docs.myplugin.dev`):
    - `BASE_PATH` = `/`
 3. Configure DNS records as prompted by GitHub Pages and enable **Enforce HTTPS**.
 
-<Callout variant="note" title="Security Defaults Included">
-  The deployment workflow requests only `contents: read`, `pages: write`, and `id-token: write`. Pull requests run `.github/workflows/ci.yml` without write permissions, external links enforce `rel="noopener noreferrer"`, and `.github/dependabot.yml` keeps npm and GitHub Actions dependencies up to date.
+<Callout variant="note" title="Least-Privilege Permissions">
+  The workflow requests only `contents: read`, `pages: write`, and `id-token: write`. All external links in the kit enforce `rel="noopener noreferrer"`.
 </Callout>

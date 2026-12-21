@@ -64,12 +64,11 @@ It supports two first-class modes from the exact same codebase:
 │   │   └── prose.css                # Markdown typography
 │   └── components/                  # See Component Inventory below
 ├── public/
+│   ├── blueprints/                  # Raw UE Blueprint clipboard files for BlueprintGraph
 │   ├── media/                       # Screenshots, posters, local .mp4/.webm viewport loops
+│   ├── vendor/bue-render/           # Bundled MIT blueprintUE renderer assets
 │   ├── favicon.svg
 │   └── .nojekyll                    # Required so GitHub Pages serves `_astro/` assets
-└── .github/workflows/
-    ├── deploy.yml                   # Auto build + Pagefind indexing + GitHub Pages deploy
-    └── ci.yml                       # PR typecheck & build verification
 ```
 
 ---
