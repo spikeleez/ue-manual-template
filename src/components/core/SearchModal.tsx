@@ -296,11 +296,10 @@ export default function SearchModal({ basePath }: SearchModalProps) {
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            padding: '0.6rem 1rem',
+            padding: '0.75rem 1.15rem',
             borderTop: '1px solid var(--border-subtle)',
-            fontSize: '0.72rem',
+            fontSize: '0.75rem',
             color: 'var(--text-muted)',
-            fontFamily: 'var(--font-mono)',
           }}
         >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>

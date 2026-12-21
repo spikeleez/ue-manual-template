@@ -1,0 +1,51 @@
+Begin Object Class=/Script/UnrealEd.EdGraphNode_Comment Name="EdGraphNode_Comment_0"
+   CommentColor=(R=0.180000,G=0.220000,B=0.280000,A=0.600000)
+   NodePosX=-160
+   NodePosY=-96
+   NodeWidth=1168
+   NodeHeight=368
+   NodeComment="Startup — Apply Volumetric Lighting Preset & Validate Result"
+   NodeGuid=A11111114B2222223333333344444444
+End Object
+Begin Object Class=/Script/BlueprintGraph.K2Node_Event Name="K2Node_Event_0"
+   EventReference=(MemberParent=Class'"/Script/Engine.Actor"',MemberName="ReceiveBeginPlay")
+   bOverrideFunction=True
+   NodePosX=-112
+   NodePosY=0
+   NodeGuid=111111114A2222223333333344444441
+   CustomProperties Pin (PinId=AAAA0001000000000000000000000001,PinName="OutputDelegate",Direction="EGPD_Output",PinType.PinCategory="delegate",PinType.PinSubCategory="",PinType.ContainerType=None,bHidden=False)
+   CustomProperties Pin (PinId=AAAA0001000000000000000000000002,PinName="then",Direction="EGPD_Output",PinType.PinCategory="exec",PinType.PinSubCategory="",PinType.ContainerType=None,LinkedTo=(K2Node_CallFunction_0 BBBB0001000000000000000000000001,),bHidden=False)
+End Object
+Begin Object Class=/Script/BlueprintGraph.K2Node_CallFunction Name="K2Node_CallFunction_0"
+   FunctionReference=(MemberParent=Class'"/Script/MyPlugin.MyPluginSubsystem"',MemberName="ApplyVolumetricPreset")
+   NodePosX=160
+   NodePosY=-16
+   NodeGuid=222222224A2222223333333344444442
+   CustomProperties Pin (PinId=BBBB0001000000000000000000000001,PinName="execute",PinToolTip="\nExec",PinType.PinCategory="exec",PinType.ContainerType=None,LinkedTo=(K2Node_Event_0 AAAA0001000000000000000000000002,),bHidden=False)
+   CustomProperties Pin (PinId=BBBB0001000000000000000000000002,PinName="then",PinToolTip="\nExec",Direction="EGPD_Output",PinType.PinCategory="exec",PinType.ContainerType=None,LinkedTo=(K2Node_IfThenElse_0 CCCC0001000000000000000000000001,),bHidden=False)
+   CustomProperties Pin (PinId=BBBB0001000000000000000000000003,PinName="self",PinFriendlyName=NSLOCTEXT("K2Node", "Target", "Target"),PinType.PinCategory="object",PinType.PinSubCategoryObject=Class'"/Script/MyPlugin.MyPluginSubsystem"',PinType.ContainerType=None,bHidden=False)
+   CustomProperties Pin (PinId=BBBB0001000000000000000000000004,PinName="PresetName",PinType.PinCategory="name",DefaultValue="Atrium_Warm",PinType.ContainerType=None,bHidden=False)
+   CustomProperties Pin (PinId=BBBB0001000000000000000000000005,PinName="BlendTime",PinType.PinCategory="real",PinType.PinSubCategory="float",DefaultValue="0.35",PinType.ContainerType=None,bHidden=False)
+   CustomProperties Pin (PinId=BBBB0001000000000000000000000006,PinName="bSyncFog",PinType.PinCategory="bool",DefaultValue="true",PinType.ContainerType=None,bHidden=False)
+   CustomProperties Pin (PinId=BBBB0001000000000000000000000007,PinName="ReturnValue",PinFriendlyName="Success",Direction="EGPD_Output",PinType.PinCategory="bool",PinType.ContainerType=None,LinkedTo=(K2Node_IfThenElse_0 CCCC0001000000000000000000000002,),bHidden=False)
+End Object
+Begin Object Class=/Script/BlueprintGraph.K2Node_IfThenElse Name="K2Node_IfThenElse_0"
+   NodePosX=496
+   NodePosY=0
+   NodeGuid=333333334A2222223333333344444443
+   CustomProperties Pin (PinId=CCCC0001000000000000000000000001,PinName="execute",PinType.PinCategory="exec",PinType.ContainerType=None,LinkedTo=(K2Node_CallFunction_0 BBBB0001000000000000000000000002,),bHidden=False)
+   CustomProperties Pin (PinId=CCCC0001000000000000000000000002,PinName="Condition",PinType.PinCategory="bool",DefaultValue="true",PinType.ContainerType=None,LinkedTo=(K2Node_CallFunction_0 BBBB0001000000000000000000000007,),bHidden=False)
+   CustomProperties Pin (PinId=CCCC0001000000000000000000000003,PinName="then",PinFriendlyName="true",Direction="EGPD_Output",PinType.PinCategory="exec",PinType.ContainerType=None,LinkedTo=(K2Node_CallFunction_1 DDDD0001000000000000000000000001,),bHidden=False)
+   CustomProperties Pin (PinId=CCCC0001000000000000000000000004,PinName="else",PinFriendlyName="false",Direction="EGPD_Output",PinType.PinCategory="exec",PinType.ContainerType=None,bHidden=False)
+End Object
+Begin Object Class=/Script/BlueprintGraph.K2Node_CallFunction Name="K2Node_CallFunction_1"
+   FunctionReference=(MemberParent=Class'"/Script/Engine.KismetSystemLibrary"',MemberName="PrintString")
+   NodePosX=736
+   NodePosY=-16
+   NodeGuid=444444444A2222223333333344444444
+   CustomProperties Pin (PinId=DDDD0001000000000000000000000001,PinName="execute",PinType.PinCategory="exec",PinType.ContainerType=None,LinkedTo=(K2Node_IfThenElse_0 CCCC0001000000000000000000000003,),bHidden=False)
+   CustomProperties Pin (PinId=DDDD0001000000000000000000000002,PinName="then",Direction="EGPD_Output",PinType.PinCategory="exec",PinType.ContainerType=None,bHidden=False)
+   CustomProperties Pin (PinId=DDDD0001000000000000000000000003,PinName="InString",PinType.PinCategory="string",DefaultValue="Preset Applied",PinType.ContainerType=None,bHidden=False)
+   CustomProperties Pin (PinId=DDDD0001000000000000000000000004,PinName="bPrintToScreen",PinType.PinCategory="bool",DefaultValue="true",PinType.ContainerType=None,bHidden=False)
+   CustomProperties Pin (PinId=DDDD0001000000000000000000000005,PinName="Duration",PinType.PinCategory="real",PinType.PinSubCategory="float",DefaultValue="2.0",PinType.ContainerType=None,bHidden=False)
+End Object

@@ -81,7 +81,7 @@ export default function VideoShowcase({
             <span className="media-dot" />
           </span>
           <span>{windowTitle}</span>
-          <span className="mono" style={{ fontSize: '0.68rem' }}>
+          <span style={{ fontSize: '0.7rem', fontWeight: 600, letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
             {youtubeId ? 'YOUTUBE' : vimeoId ? 'VIMEO' : 'VIDEO'}
           </span>
         </div>

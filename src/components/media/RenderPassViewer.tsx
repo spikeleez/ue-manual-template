@@ -77,7 +77,7 @@ export default function RenderPassViewer({
         {current.description && (
           <figcaption className="media-caption">
             <span>{current.description}</span>
-            {current.meta && <span className="mono">{current.meta}</span>}
+            {current.meta && <span style={{ fontWeight: 550 }}>{current.meta}</span>}
           </figcaption>
         )}
       </figure>

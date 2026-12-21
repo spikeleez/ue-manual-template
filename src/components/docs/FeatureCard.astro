@@ -16,27 +16,25 @@ const Tag = href ? 'a' : 'div';
   href={href ? withBase(href) : undefined}
   class="surface-card card-link"
   data-interactive={href ? 'true' : undefined}
-  style="display:flex;flex-direction:column;gap:0.55rem;padding:1.35rem;text-decoration:none;"
+  style="display:flex;flex-direction:column;gap:0.7rem;padding:1.65rem;text-decoration:none;"
 >
   {
     eyebrow && (
       <span
-        class="mono"
-        style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent);"
+        style="font-size:0.72rem;font-weight:650;text-transform:uppercase;letter-spacing:0.07em;color:var(--accent);"
       >
         {eyebrow}
       </span>
     )
   }
-  <h3 style="font-size:1.08rem;margin:0;color:var(--text-primary);">{title}</h3>
-  <p style="font-size:var(--text-sm);color:var(--text-secondary);margin:0;line-height:1.6;">
+  <h3 style="font-size:1.1rem;margin:0;color:var(--text-primary);">{title}</h3>
+  <p style="font-size:var(--text-sm);color:var(--text-secondary);margin:0;line-height:1.65;">
     {description}
   </p>
   {
     href && (
       <span
-        class="mono"
-        style="margin-top:auto;padding-top:0.5rem;font-size:0.78rem;color:var(--accent);"
+        style="margin-top:auto;padding-top:0.65rem;font-size:0.82rem;font-weight:600;color:var(--accent);"
       >
         Explore →
       </span>

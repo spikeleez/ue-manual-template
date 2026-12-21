@@ -8,6 +8,7 @@ badge: UE Suite
 engineVersions: ['UE 5.3', 'UE 5.4', 'UE 5.5']
 updatedAt: 2026-12-21
 ---
+import BlueprintGraph from '@components/docs/BlueprintGraph';
 import BlueprintNode from '@components/docs/BlueprintNode.astro';
 import ImageHotspots from '@components/media/ImageHotspots';
 import RenderPassViewer from '@components/media/RenderPassViewer';
@@ -17,9 +18,40 @@ import FileTree from '@components/docs/FileTree.astro';
 import ShortcutBar from '@components/docs/ShortcutBar.astro';
 import Accordion from '@components/docs/Accordion';
 
-Different Unreal Engine plugins need different ways to explain complex workflows — rendering passes, Blueprint graphs, console variables, hardware budgets, or editor hotkeys. Every block below is props-driven, theme-aware, and drops straight into any `.mdx` file.
+Different Unreal Engine plugins need different ways to explain complex workflows — live Blueprint graphs, rendering passes, console variables, hardware budgets, or editor hotkeys. Every block below is props-driven, theme-aware, and drops straight into any `.mdx` file.
 
-## 1. Visual Blueprint Nodes (`BlueprintNode`)
+## 0. Live Interactive Blueprint Graph (`BlueprintGraph` — `blueprintUE` Engine)
+
+Select nodes inside Unreal Engine, press `Ctrl+C`, and save them to `public/blueprints/*.txt` (or paste inline via `code`). `<BlueprintGraph />` bundles the MIT-licensed **blueprintUE (`bue-render`)** engine locally so full interactive Blueprint graphs (wires, pins, comments, pan & zoom) render **100% offline on GitHub Pages** with zero external server dependency — and readers can click **Copy for UE** and press `Ctrl+V` straight into Unreal Engine!
+
+<BlueprintGraph
+  client:visible
+  src="/blueprints/apply-volumetric-preset.txt"
+  title="Event Graph — Apply Volumetric Preset"
+  height={420}
+  caption="Powered by bundled MIT bue-render. Click 'Copy for UE' to paste directly into Unreal Engine 5, or 'Raw' to inspect the clipboard text."
+/>
+
+```mdx title="Usage — Self-Hosted File, Inline Paste, or blueprintUE.com Embed"
+import BlueprintGraph from '@components/docs/BlueprintGraph';
+
+{/* Mode 1: Self-hosted raw UE clipboard file (recommended for GitHub Pages) */}
+<BlueprintGraph
+  client:visible
+  src="/blueprints/apply-volumetric-preset.txt"
+  title="Event Graph — Apply Volumetric Preset"
+  height={420}
+/>
+
+{/* Mode 2: Remote blueprintue.com embed (privacy click-to-load facade) */}
+<BlueprintGraph
+  client:visible
+  blueprintId="YOUR_BLUEPRINTUE_ID"
+  title="Remote blueprintUE Graph"
+/>
+```
+
+## 1. Compact Visual Blueprint Nodes (`BlueprintNode`)
 
 Document exposed Blueprint nodes with authentic pin colors (`exec`, `bool`, `int`, `float`, `string`, `name`, `vector`, `object`, `struct`, `enum`) and optional C++ signatures — without maintaining screenshots that go stale every engine update.
 

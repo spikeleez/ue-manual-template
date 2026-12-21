@@ -80,7 +80,7 @@ export default function ImageCompare({
             <span className="media-dot" />
           </span>
           <span>{windowTitle}</span>
-          <span className="mono" style={{ fontSize: '0.7rem' }}>
+          <span style={{ fontSize: '0.74rem', fontVariantNumeric: 'tabular-nums', color: 'var(--text-muted)' }}>
             {Math.round(position)}%
           </span>
         </div>

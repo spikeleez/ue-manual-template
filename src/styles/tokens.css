@@ -86,10 +86,10 @@
 
     /* Layout geometry */
     --container-max: 1260px;
-    --docs-max: 1400px;
-    --header-height: 64px;
-    --sidebar-width: 264px;
-    --toc-width: 224px;
+    --docs-max: 1440px;
+    --header-height: 68px;
+    --sidebar-width: 272px;
+    --toc-width: 232px;
     --prose-max: 76ch;
 
     /* Radii */

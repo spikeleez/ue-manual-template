@@ -114,7 +114,7 @@ export default function HubCatalog({ manuals, docCounts }: HubCatalogProps) {
                     {manual.status && manual.status !== 'stable' && (
                       <span className="compat-tag">{manual.status}</span>
                     )}
-                    <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginLeft: 'auto' }}>
+                    <span style={{ fontSize: '0.74rem', fontWeight: 500, color: 'var(--text-muted)', marginLeft: 'auto' }}>
                       {count} {count === 1 ? 'page' : 'pages'}
                     </span>
                   </div>
@@ -124,7 +124,7 @@ export default function HubCatalog({ manuals, docCounts }: HubCatalogProps) {
                   </h2>
                   <p className="hub-card-desc">{manual.tagline}</p>
 
-                  <div className="compat-strip" style={{ marginTop: 'auto', marginBottom: '0.85rem' }}>
+                  <div className="compat-strip" style={{ marginTop: 'auto', marginBottom: '1rem' }}>
                     {manual.engineVersions.map((ver) => (
                       <span key={ver} className="compat-tag">
                         {ver}
@@ -157,14 +157,13 @@ export default function HubCatalog({ manuals, docCounts }: HubCatalogProps) {
       )}
 
       <p
-        className="mono"
         style={{
-          marginTop: '1.5rem',
-          fontSize: '0.75rem',
+          marginTop: '2rem',
+          fontSize: '0.8rem',
           color: 'var(--text-muted)',
           display: 'flex',
           alignItems: 'center',
-          gap: '0.45rem',
+          gap: '0.5rem',
         }}
       >
         <Layers size={14} />

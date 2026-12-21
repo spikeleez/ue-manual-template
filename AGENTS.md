@@ -16,7 +16,7 @@ It supports two first-class modes from the exact same codebase:
 - **No Hardcoding:** Never hardcode plugin names, repo URLs, engine versions, or navigation items inside layouts or components. Always read from `src/config/site.config.ts` or frontmatter.
 - **No Utility-Framework Lock-In:** This project uses **layered Vanilla CSS** (`@layer reset, tokens, base, layout, components, prose, utilities;`) with semantic CSS Custom Properties in `src/styles/tokens.css`. **Do NOT install Tailwind CSS** unless the user explicitly asks for it.
 - **Studio-Grade Restraint:**
-  - Typography is **Inter** (Display, UI, Body with OpenType features `cv02`, `cv03`, `cv04`, `cv11`) + **JetBrains Mono** (code & technical labels).
+  - Typography is **Inter** for **everything in the UI, headings, labels, badges, tables, and body text** (with OpenType features `cv02`, `cv03`, `cv04`, `cv11`), and **JetBrains Mono** **exclusively for code** (`<pre>`, `<code>`, `<kbd>`, C++/HLSL signatures, file paths, and API symbols). Never apply `font-mono` / `.mono` to regular UI headings, eyebrows, or buttons.
   - Avoid visual clichés: no purple-on-dark neon gradients, no pulsing "new" pill badges above hero headlines, no gradient text fills on keywords, no distracting grid/mesh wallpaper backgrounds, and no excessive card nesting.
   - Every new UI block MUST look legible and high-contrast in **both** `[data-theme="dark"]` and `[data-theme="light"]`.
   - Every animation, smooth scroll, or particle effect MUST respect `prefers-reduced-motion`.
@@ -85,7 +85,8 @@ Always hydrate React islands (`.tsx`) with `client:visible` (below the fold) or 
 ### Unreal Engine / Game-Dev Documentation Blocks (`src/components/docs/`)
 | Component | Type | Best Use Case |
 | --- | --- | --- |
-| `BlueprintNode` | Astro | Authentic Unreal Blueprint node diagram (`kind`: `function \| pure \| event \| macro \| latent`, color-coded pins, optional `cppSignature`) |
+| `BlueprintGraph` | React | Full interactive, zoomable/pannable Unreal Blueprint Graph powered by bundled MIT `bue-render` (`public/vendor/bue-render/`). Accepts raw UE `Ctrl+C` clipboard text (`code`), saved files (`src="/blueprints/*.txt"`), or remote `blueprintId` (`blueprintue.com/render/<id>/`). Includes one-click **Copy for UE** + fullscreen. |
+| `BlueprintNode` | Astro | Compact single-node Blueprint API diagram (`kind`: `function \| pure \| event \| macro \| latent`, color-coded pins, optional `cppSignature`) |
 | `PerfChart` | React | Animated GPU/CPU/VRAM/Draw-Call benchmark bar chart comparing Baseline vs Plugin with `%` deltas |
 | `CVarTable` | React | Searchable, category-filterable Console Variable (`r.MyPlugin.*`) table with one-click copy command |
 | `CodeTabs` | React | Multi-workflow IDE code switcher (Unreal C++ / Blueprint Flow / `DefaultEngine.ini` / HLSL / Unity C#) with syntax highlighting & Copy |

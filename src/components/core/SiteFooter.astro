@@ -45,11 +45,11 @@ import { withBase } from '@utils/url';
 
     <div class="footer-bottom">
       <p>{siteConfig.footer.copyright}</p>
-      <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
-        <span class="mono">{siteConfig.engine.name}</span>
+      <div style="display:flex;align-items:center;gap:0.85rem;flex-wrap:wrap;font-weight:500;">
+        <span>{siteConfig.engine.name}</span>
         {
           siteConfig.engine.versions.length > 0 && (
-            <span class="mono">
+            <span>
               {siteConfig.engine.versions[0]} – {siteConfig.engine.versions[siteConfig.engine.versions.length - 1]}
             </span>
           )

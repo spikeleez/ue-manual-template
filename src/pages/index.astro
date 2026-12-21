@@ -110,7 +110,7 @@ const modules = [
 
     <div class="container hero-inner">
       <Reveal client:load direction="up" distance={18} duration={0.55}>
-        <p class="hero-kicker mono">
+        <p class="hero-kicker">
           {siteConfig.engine.name} · Unity · Single Plugin or Multi-Plugin Hub
         </p>
         <h1 class="hero-title">
@@ -135,7 +135,7 @@ const modules = [
           </a>
         </div>
 
-        <div style="margin-top:2rem;">
+        <div style="margin-top:2.25rem;">
           <EngineCompat extras={['AGENTS.md Included', 'GitHub Pages Ready', 'MIT License']} />
         </div>
       </Reveal>
@@ -147,7 +147,7 @@ const modules = [
     <div class="container">
       <Reveal client:visible direction="up" distance={20}>
         <div class="section-head">
-          <span class="mono section-eyebrow">Interactive Visual Documentation</span>
+          <span class="section-eyebrow">Interactive Visual Documentation</span>
           <h2 class="section-title">Show shaders, passes, and workflows live.</h2>
           <p class="section-lead">
             Drag the handle or use arrow keys to compare rendering passes. Combine Before/After
@@ -178,7 +178,7 @@ const modules = [
     <div class="container">
       <Reveal client:visible direction="up" distance={20}>
         <div class="section-head">
-          <span class="mono section-eyebrow">Modular Architecture</span>
+          <span class="section-eyebrow">Modular Architecture</span>
           <h2 class="section-title">Everything a plugin studio needs. Nothing forced on you.</h2>
           <p class="section-lead">
             Every system lives in an isolated module governed by design tokens and configuration
@@ -210,9 +210,9 @@ const modules = [
       <section class="hub-preview-section">
         <div class="container">
           <Reveal client:visible direction="up" distance={18}>
-            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1.25rem;margin-bottom:2rem;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1.5rem;margin-bottom:2.75rem;">
               <div class="section-head" style="margin-bottom:0;">
-                <span class="mono section-eyebrow">Multi-Plugin Hub Built In</span>
+                <span class="section-eyebrow">Multi-Plugin Hub Built In</span>
                 <h2 class="section-title">Host one manual — or your entire plugin catalog.</h2>
               </div>
               <a href={withBase('/hub')} class="btn btn-secondary">
@@ -241,7 +241,7 @@ const modules = [
                       <span class="compat-tag" data-tone="accent">
                         v{manual.version}
                       </span>
-                      {manual.accent && <span class="compat-tag">accent: {manual.accent}</span>}
+                      {manual.accent && <span class="compat-tag">Accent: {manual.accent}</span>}
                     </div>
                     <h3 class="hub-card-title">
                       <a href={withBase(manual.entryHref)}>{manual.name}</a>
@@ -249,8 +249,7 @@ const modules = [
                     <p class="hub-card-desc">{manual.tagline}</p>
                     <a
                       href={withBase(manual.entryHref)}
-                      class="mono"
-                      style="margin-top:auto;font-size:0.78rem;color:var(--accent);"
+                      style="margin-top:auto;font-size:0.84rem;font-weight:600;color:var(--accent);"
                     >
                       Open Manual →
                     </a>
@@ -269,14 +268,14 @@ const modules = [
     <div class="container">
       <div class="workflow-grid">
         <Reveal client:visible direction="up" distance={20}>
-          <span class="mono section-eyebrow">Fork-Ready &amp; AI-Standardized</span>
+          <span class="section-eyebrow">Fork-Ready &amp; AI-Standardized</span>
           <h2 class="section-title">From fork to live GitHub Pages in minutes.</h2>
-          <p class="section-lead" style="margin-top:0.85rem;">
+          <p class="section-lead" style="margin-top:0.95rem;">
             Includes <code>AGENTS.md</code> so AI assistants immediately understand the design
             system, components, and GitHub Pages rules. Push to <code>main</code> and GitHub
             Actions builds static pages, indexes Pagefind, and deploys automatically.
           </p>
-          <div style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-top:1.75rem;">
+          <div style="display:flex;flex-wrap:wrap;gap:0.85rem;margin-top:2rem;">
             <a href={withBase('/docs/guides/github-pages')} class="btn btn-primary">
               Deployment Guide
             </a>
@@ -298,7 +297,7 @@ const modules = [
   .hero-section {
     position: relative;
     overflow: hidden;
-    padding: clamp(4.5rem, 10vw, 7.5rem) 0 clamp(3.5rem, 7vw, 5.5rem);
+    padding: clamp(5.5rem, 11vw, 8.75rem) 0 clamp(4.5rem, 8vw, 6.75rem);
     border-bottom: 1px solid var(--border-subtle);
   }
 
@@ -318,41 +317,42 @@ const modules = [
   }
 
   .hero-kicker {
-    font-size: 0.76rem;
+    font-size: 0.78rem;
+    font-weight: 650;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.08em;
     color: var(--accent);
-    margin-bottom: 1rem;
+    margin-bottom: 1.15rem;
   }
 
   .hero-title {
     font-size: var(--text-hero);
     font-weight: 700;
     letter-spacing: -0.036em;
-    line-height: 1.07;
+    line-height: 1.08;
     max-width: 19ch;
   }
 
   .hero-subtitle {
-    margin-top: 1.35rem;
-    font-size: clamp(1rem, 1.35vw, 1.14rem);
+    margin-top: 1.5rem;
+    font-size: clamp(1.02rem, 1.35vw, 1.15rem);
     color: var(--text-secondary);
     max-width: 62ch;
-    line-height: 1.68;
+    line-height: 1.72;
   }
 
   .hero-actions {
-    margin-top: 2rem;
+    margin-top: 2.25rem;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
+    gap: 0.9rem;
   }
 
   .showcase-section,
   .modules-section,
   .hub-preview-section,
   .workflow-section {
-    padding: clamp(3.5rem, 7vw, 5.25rem) 0;
+    padding: clamp(4.75rem, 8.5vw, 7rem) 0;
   }
 
   .modules-section {
@@ -367,16 +367,17 @@ const modules = [
 
   .section-head {
     max-width: 64ch;
-    margin-bottom: 2.25rem;
+    margin-bottom: 3rem;
   }
 
   .section-eyebrow {
     display: block;
-    font-size: 0.74rem;
+    font-size: 0.76rem;
+    font-weight: 650;
     text-transform: uppercase;
-    letter-spacing: 0.09em;
+    letter-spacing: 0.08em;
     color: var(--accent);
-    margin-bottom: 0.6rem;
+    margin-bottom: 0.7rem;
   }
 
   .section-title {
@@ -385,16 +386,16 @@ const modules = [
   }
 
   .section-lead {
-    margin-top: 0.75rem;
+    margin-top: 0.9rem;
     color: var(--text-secondary);
     font-size: var(--text-base);
-    line-height: 1.68;
+    line-height: 1.72;
   }
 
   .modules-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.25rem;
+    gap: 1.75rem;
   }
 
   .modules-grid > :global(div),
@@ -410,7 +411,7 @@ const modules = [
   .workflow-grid {
     display: grid;
     grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-    gap: clamp(1.75rem, 4vw, 3.5rem);
+    gap: clamp(2.25rem, 5vw, 4.25rem);
     align-items: center;
   }
 

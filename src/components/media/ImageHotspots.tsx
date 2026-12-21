@@ -45,7 +45,7 @@ export default function ImageHotspots({
             <span className="media-dot" />
           </span>
           <span>{windowTitle}</span>
-          <span className="mono" style={{ fontSize: '0.7rem', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+          <span style={{ fontSize: '0.74rem', display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--text-muted)' }}>
             <Crosshair size={12} />
             {hotspots.length} pins
           </span>
