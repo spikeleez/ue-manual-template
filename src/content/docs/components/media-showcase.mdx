@@ -1,0 +1,133 @@
+---
+title: Media, Lightbox & Video
+description: Showcase high-resolution editor screenshots, Before/After shader comparisons, multi-image galleries, local MP4 loops, and privacy-first video embeds.
+section: components
+order: 1
+badge: Interactive
+updatedAt: 2026-12-21
+---
+import ScreenshotFrame from '@components/media/ScreenshotFrame';
+import ImageCompare from '@components/media/ImageCompare';
+import VideoShowcase from '@components/media/VideoShowcase';
+import MediaGallery from '@components/media/MediaGallery';
+import Callout from '@components/docs/Callout.astro';
+
+Plugin documentation lives or dies on visual clarity. Drop your `.png`, `.jpg`, `.webp`, or `.mp4` captures into `public/media/` and embed them anywhere in `.mdx` files using the built-in media islands.
+
+## Framed Screenshot + Fullscreen Lightbox
+
+Click the image below to open the keyboard-accessible fullscreen Lightbox (`ESC` to close).
+
+<ScreenshotFrame
+  client:visible
+  src="/media/demo-viewport-lit.jpg"
+  alt="Unreal Engine 5 Lit Atrium Viewport"
+  windowTitle="UE 5.5 — Level Viewport (Lit Mode)"
+  caption="Click anywhere on the viewport frame to inspect full resolution in the Lightbox."
+/>
+
+```mdx
+import ScreenshotFrame from '@components/media/ScreenshotFrame';
+
+<ScreenshotFrame
+  client:visible
+  src="/media/demo-viewport-lit.jpg"
+  alt="Unreal Engine 5 Lit Atrium Viewport"
+  windowTitle="UE 5.5 — Level Viewport (Lit Mode)"
+  caption="Click to inspect full resolution."
+/>
+```
+
+## Before / After Slider (`ImageCompare`)
+
+Ideal for rendering plugins, post-process shaders, LOD optimizers, procedural foliage, or lighting passes. Supports mouse drag, touch drag, and `Left` / `Right` arrow keys when focused.
+
+<ImageCompare
+  client:visible
+  beforeSrc="/media/demo-viewport-clay.jpg"
+  afterSrc="/media/demo-viewport-lit.jpg"
+  beforeLabel="Clay Wireframe"
+  afterLabel="Lit Global Illumination"
+  windowTitle="Render Pass Comparison"
+  caption="Drag the handle horizontally or focus the frame and press Left/Right arrow keys."
+/>
+
+```mdx
+import ImageCompare from '@components/media/ImageCompare';
+
+<ImageCompare
+  client:visible
+  beforeSrc="/media/demo-viewport-clay.jpg"
+  afterSrc="/media/demo-viewport-lit.jpg"
+  beforeLabel="Clay Wireframe"
+  afterLabel="Lit Global Illumination"
+  windowTitle="Render Pass Comparison"
+/>
+```
+
+## Multi-Image Lightbox Gallery (`MediaGallery`)
+
+Click any tile to launch a multi-slide Lightbox with `Previous` / `Next` buttons and keyboard arrow navigation.
+
+<MediaGallery
+  client:visible
+  columns={3}
+  items={[
+    {
+      src: '/media/demo-viewport-lit.jpg',
+      alt: 'Real-time volumetric lighting pass',
+      caption: 'Final Lit GI Pass — Real-time skylight bounce',
+    },
+    {
+      src: '/media/demo-viewport-clay.jpg',
+      alt: 'Clay wireframe buffer visualization',
+      caption: 'Clay Wireframe — Topology & proxy geometry view',
+    },
+    {
+      src: '/media/demo-material-sphere.jpg',
+      alt: 'Procedural carbon and anodized bronze shader preview',
+      caption: 'Material Lookdev — Anodized bronze & carbon weave',
+    },
+  ]}
+/>
+
+## Video Showcase (`VideoShowcase`)
+
+`VideoShowcase` supports **two modes**:
+
+1. **Local `.mp4` / `.webm` videos** stored in `public/media/`: automatically pauses when scrolled out of view to protect GPU & battery life. Set `ambientLoop={true}` for crisp, silent viewport loops that are up to 10x smaller than GIFs.
+2. **Privacy-enhanced YouTube / Vimeo facades**: renders a lightweight poster and Play button first, loading **zero third-party iframe scripts** until the visitor explicitly clicks Play.
+
+<VideoShowcase
+  client:visible
+  youtubeId="dQw4w9WgXcQ"
+  poster="/media/demo-material-sphere.jpg"
+  title="Material Pipeline Walkthrough (Privacy Facade Demo)"
+  windowTitle="VideoShowcase — Click-to-Load Facade"
+  caption="Zero YouTube iframes or cookies are loaded until the user clicks Play. Pass src='/media/clip.mp4' for local videos."
+/>
+
+```mdx
+import VideoShowcase from '@components/media/VideoShowcase';
+
+{/* Option A: Local muted loop (replaces heavy GIFs) */}
+<VideoShowcase
+  client:visible
+  src="/media/viewport-capture.mp4"
+  poster="/media/viewport-poster.jpg"
+  title="Spline Tool Live Capture"
+  ambientLoop={true}
+/>
+
+{/* Option B: Privacy-first YouTube facade */}
+<VideoShowcase
+  client:visible
+  youtubeId="YOUR_VIDEO_ID"
+  poster="/media/custom-thumbnail.jpg"
+  title="Installation & Setup Walkthrough"
+/>
+```
+
+<Callout variant="tip" title="Keeping GitHub Repos Fast">
+  For short viewport loops (5–15 seconds), encode H.264 `.mp4` or `.webm` at 1080p/30fps with `-crf 24` — they usually stay under 2 MB and look dramatically sharper than GIFs. For longer tutorials, use the YouTube/Vimeo facade mode.
+</Callout>

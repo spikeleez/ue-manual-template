@@ -1,0 +1,192 @@
+@layer prose {
+  .prose {
+    max-width: var(--prose-max);
+    color: var(--text-secondary);
+    font-size: 1rem;
+    line-height: 1.72;
+  }
+
+  .prose > * + * {
+    margin-top: 1.25rem;
+  }
+
+  .prose h2 {
+    margin-top: 2.75rem;
+    margin-bottom: 0.85rem;
+    padding-bottom: 0.55rem;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: var(--text-2xl);
+    scroll-margin-top: calc(var(--header-height) + 1.5rem);
+  }
+
+  .prose h3 {
+    margin-top: 2rem;
+    margin-bottom: 0.6rem;
+    font-size: var(--text-xl);
+    scroll-margin-top: calc(var(--header-height) + 1.5rem);
+  }
+
+  .prose h4 {
+    margin-top: 1.5rem;
+    margin-bottom: 0.45rem;
+    font-size: var(--text-lg);
+    scroll-margin-top: calc(var(--header-height) + 1.5rem);
+  }
+
+  .prose strong {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .prose a:not(.btn):not(.card-link) {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-color: var(--accent-border);
+    text-underline-offset: 3px;
+    transition: text-decoration-color var(--duration-fast) var(--ease-out);
+  }
+
+  .prose a:not(.btn):not(.card-link):hover {
+    text-decoration-color: var(--accent);
+  }
+
+  .prose ul,
+  .prose ol {
+    padding-left: 1.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .prose li::marker {
+    color: var(--text-muted);
+  }
+
+  .prose blockquote {
+    padding: 0.9rem 1.2rem;
+    border-left: 3px solid var(--accent);
+    background: var(--bg-surface);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    color: var(--text-secondary);
+  }
+
+  .prose hr {
+    border: none;
+    height: 1px;
+    background: var(--border-subtle);
+    margin: 2.25rem 0;
+  }
+
+  .prose :not(pre) > code {
+    font-size: 0.86em;
+    padding: 0.16em 0.44em;
+    border-radius: var(--radius-xs);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+  }
+
+  /* Shiki Dual-Theme Code Blocks */
+  .prose pre.astro-code,
+  .code-block pre.astro-code {
+    position: relative;
+    margin: 1.35rem 0;
+    padding: 1.15rem 1.25rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-default);
+    background-color: var(--bg-inset) !important;
+    overflow-x: auto;
+    font-size: 0.865rem;
+    line-height: 1.65;
+    box-shadow: var(--shadow-sm);
+  }
+
+  [data-theme='dark'] .astro-code,
+  [data-theme='dark'] .astro-code span {
+    color: var(--shiki-dark) !important;
+    background-color: transparent !important;
+  }
+
+  [data-theme='light'] .astro-code,
+  [data-theme='light'] .astro-code span {
+    color: var(--shiki-light) !important;
+    background-color: transparent !important;
+  }
+
+  .code-wrapper {
+    position: relative;
+    margin: 1.35rem 0;
+  }
+
+  .code-wrapper pre.astro-code {
+    margin: 0;
+    padding-right: 3.5rem;
+  }
+
+  .code-copy-btn {
+    position: absolute;
+    top: 0.65rem;
+    right: 0.65rem;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.32rem 0.58rem;
+    border-radius: var(--radius-xs);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-default);
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    transition:
+      color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out),
+      background-color var(--duration-fast) var(--ease-out);
+  }
+
+  .code-copy-btn:hover {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+
+  .code-copy-btn[data-copied='true'] {
+    color: var(--status-tip);
+    border-color: var(--status-tip);
+  }
+
+  /* Responsive Markdown Tables */
+  .prose table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+    margin: 1.5rem 0;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    display: block;
+    overflow-x: auto;
+  }
+
+  .prose thead {
+    background: var(--bg-elevated);
+  }
+
+  .prose th,
+  .prose td {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .prose th {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-primary);
+  }
+
+  .prose tbody tr:last-child td {
+    border-bottom: none;
+  }
+}

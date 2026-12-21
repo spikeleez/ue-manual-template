@@ -1,0 +1,45 @@
+---
+import { withBase } from '@utils/url';
+
+interface Props {
+  title: string;
+  description: string;
+  eyebrow?: string;
+  href?: string;
+}
+
+const { title, description, eyebrow, href } = Astro.props;
+const Tag = href ? 'a' : 'div';
+---
+
+<Tag
+  href={href ? withBase(href) : undefined}
+  class="surface-card card-link"
+  data-interactive={href ? 'true' : undefined}
+  style="display:flex;flex-direction:column;gap:0.55rem;padding:1.35rem;text-decoration:none;"
+>
+  {
+    eyebrow && (
+      <span
+        class="mono"
+        style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent);"
+      >
+        {eyebrow}
+      </span>
+    )
+  }
+  <h3 style="font-size:1.08rem;margin:0;color:var(--text-primary);">{title}</h3>
+  <p style="font-size:var(--text-sm);color:var(--text-secondary);margin:0;line-height:1.6;">
+    {description}
+  </p>
+  {
+    href && (
+      <span
+        class="mono"
+        style="margin-top:auto;padding-top:0.5rem;font-size:0.78rem;color:var(--accent);"
+      >
+        Explore →
+      </span>
+    )
+  }
+</Tag>

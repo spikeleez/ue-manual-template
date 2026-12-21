@@ -1,0 +1,141 @@
+---
+import '@styles/index.css';
+import { siteConfig } from '@config/site.config';
+import { getBasePath, withBase } from '@utils/url';
+import SiteHeader from '@components/core/SiteHeader.astro';
+import SiteFooter from '@components/core/SiteFooter.astro';
+import SearchModal from '@components/core/SearchModal';
+import SmoothScroll from '@components/core/SmoothScroll';
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogImage?: string;
+  showMobileDocsToggle?: boolean;
+}
+
+const {
+  title,
+  description = siteConfig.site.description,
+  ogImage = siteConfig.site.ogImage,
+  showMobileDocsToggle = false,
+} = Astro.props;
+
+const fullTitle = title
+  ? `${title} — ${siteConfig.site.name}`
+  : `${siteConfig.site.name} — ${siteConfig.site.tagline}`;
+
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin);
+const basePath = getBasePath();
+---
+
+<!doctype html>
+<html
+  lang={siteConfig.site.lang}
+  data-theme={siteConfig.theme.defaultMode === 'light' ? 'light' : 'dark'}
+  data-accent={siteConfig.theme.accent}
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl.href} />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+    <meta name="generator" content={Astro.generator} />
+
+    <!-- Open Graph / Social Sharing -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl.href} />
+    {ogImage && <meta property="og:image" content={new URL(withBase(ogImage), Astro.site ?? Astro.url.origin).href} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+
+    <!-- Google Fonts: Space Grotesk (Display), Inter (UI/Body), JetBrains Mono (Code) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Zero-flash theme initialization -->
+    <script is:inline define:vars={{ defaultMode: siteConfig.theme.defaultMode }}>
+      (function () {
+        try {
+          var saved = localStorage.getItem('ue-kit-theme');
+          var theme = saved;
+          if (!theme) {
+            if (defaultMode === 'system') {
+              theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+            } else {
+              theme = defaultMode;
+            }
+          }
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a href="#main-content" class="skip-link">Skip to content</a>
+
+    <div class="site-wrapper">
+      <SiteHeader showMobileDocsToggle={showMobileDocsToggle} />
+
+      <main id="main-content" class="main-content">
+        <slot />
+      </main>
+
+      <SiteFooter />
+    </div>
+
+    {siteConfig.features.search && <SearchModal client:idle basePath={basePath} />}
+    {siteConfig.features.smoothScroll && <SmoothScroll client:idle enabled={true} />}
+
+    {
+      siteConfig.features.copyCode && (
+        <script>
+          function enhanceCodeBlocks() {
+            const blocks = document.querySelectorAll('pre.astro-code');
+            blocks.forEach((pre) => {
+              if (pre.parentElement?.classList.contains('code-wrapper')) return;
+              const wrapper = document.createElement('div');
+              wrapper.className = 'code-wrapper';
+              pre.parentNode?.insertBefore(wrapper, pre);
+              wrapper.appendChild(pre);
+
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'code-copy-btn';
+              btn.textContent = 'Copy';
+              btn.setAttribute('aria-label', 'Copy code to clipboard');
+
+              btn.addEventListener('click', async () => {
+                const code = pre.querySelector('code')?.textContent || pre.textContent || '';
+                try {
+                  await navigator.clipboard.writeText(code);
+                  btn.textContent = 'Copied';
+                  btn.setAttribute('data-copied', 'true');
+                  window.setTimeout(() => {
+                    btn.textContent = 'Copy';
+                    btn.removeAttribute('data-copied');
+                  }, 1800);
+                } catch {
+                  btn.textContent = 'Error';
+                }
+              });
+
+              wrapper.appendChild(btn);
+            });
+          }
+
+          enhanceCodeBlocks();
+        </script>
+      )
+    }
+  </body>
+</html>

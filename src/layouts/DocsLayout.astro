@@ -1,0 +1,209 @@
+---
+import type { MarkdownHeading } from 'astro';
+import BaseLayout from './BaseLayout.astro';
+import { siteConfig } from '@config/site.config';
+import { getDocsNavigation, getPrevNextDocs, type DocEntry } from '@utils/docs';
+import { isActivePath, withBase } from '@utils/url';
+
+interface Props {
+  doc: DocEntry;
+  headings: MarkdownHeading[];
+}
+
+const { doc, headings } = Astro.props;
+const { groups } = await getDocsNavigation();
+const { prev, next } = siteConfig.features.prevNext
+  ? await getPrevNextDocs(doc.id)
+  : { prev: null, next: null };
+
+const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+const showToc = siteConfig.features.toc && !doc.data.hideToc && tocHeadings.length > 0;
+const currentPath = Astro.url.pathname;
+
+const currentGroup = groups.find((g) => g.id === doc.data.section);
+const sectionLabel = currentGroup?.label || doc.data.section;
+const editUrl = siteConfig.engine.editDocsBaseUrl
+  ? `${siteConfig.engine.editDocsBaseUrl.replace(/\/+$/, '')}/${doc.id}.mdx`
+  : undefined;
+---
+
+<BaseLayout title={doc.data.title} description={doc.data.description} showMobileDocsToggle={true}>
+  {
+    siteConfig.features.scrollProgress && (
+      <div class="reading-progress" aria-hidden="true">
+        <div id="reading-progress-bar" class="reading-progress-bar" />
+      </div>
+    )
+  }
+
+  <div class="docs-shell" data-has-toc={String(showToc)}>
+    <aside id="docs-sidebar" class="docs-sidebar" aria-label="Documentation sections">
+      <nav>
+        {
+          groups.map((group) => (
+            <div class="sidebar-section">
+              <div class="sidebar-heading">{group.label}</div>
+              <ul class="sidebar-list">
+                {group.items.map((item) => (
+                  <li>
+                    <a
+                      href={withBase(item.slug)}
+                      class="sidebar-link"
+                      data-active={isActivePath(currentPath, item.slug)}
+                    >
+                      <span>{item.title}</span>
+                      {item.badge && <span class="sidebar-badge">{item.badge}</span>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </nav>
+    </aside>
+
+    <article class="docs-article-wrap" data-pagefind-body>
+      <header class="doc-header">
+        <div class="doc-eyebrow">{sectionLabel}</div>
+        <h1 class="doc-title" data-pagefind-meta="title">{doc.data.title}</h1>
+        <p class="doc-lead">{doc.data.description}</p>
+
+        {
+          (doc.data.engineVersions?.length || doc.data.badge) && (
+            <div class="compat-strip" style="margin-top:1.1rem;margin-bottom:0;">
+              {doc.data.badge && (
+                <span class="compat-tag" data-tone="accent">
+                  {doc.data.badge}
+                </span>
+              )}
+              {doc.data.engineVersions?.map((ver) => (
+                <span class="compat-tag">{ver}</span>
+              ))}
+            </div>
+          )
+        }
+      </header>
+
+      <div class="prose">
+        <slot />
+      </div>
+
+      <div class="doc-footer-meta">
+        <div>
+          {
+            doc.data.updatedAt && (
+              <span>
+                Last updated{' '}
+                <time datetime={doc.data.updatedAt.toISOString()}>
+                  {doc.data.updatedAt.toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                  })}
+                </time>
+              </span>
+            )
+          }
+        </div>
+        {
+          editUrl && (
+            <a
+              href={editUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style="color:var(--text-secondary);text-decoration:underline;text-underline-offset:3px;"
+            >
+              Edit this page on GitHub
+            </a>
+          )
+        }
+      </div>
+
+      {
+        (prev || next) && (
+          <nav class="doc-pagination" aria-label="Documentation pagination">
+            {prev && (
+              <a href={withBase(prev.slug)} class="doc-page-card">
+                <span class="doc-page-dir">← Previous</span>
+                <span class="doc-page-title">{prev.title}</span>
+              </a>
+            )}
+            {next && (
+              <a href={withBase(next.slug)} class="doc-page-card" data-align="right">
+                <span class="doc-page-dir">Next →</span>
+                <span class="doc-page-title">{next.title}</span>
+              </a>
+            )}
+          </nav>
+        )
+      }
+    </article>
+
+    {
+      showToc && (
+        <aside class="docs-toc" aria-label="On this page">
+          <div class="toc-title">On This Page</div>
+          <ul class="toc-list">
+            {tocHeadings.map((heading) => (
+              <li>
+                <a
+                  href={`#${heading.slug}`}
+                  class="toc-link"
+                  data-depth={heading.depth}
+                  data-toc-target={heading.slug}
+                >
+                  {heading.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )
+    }
+  </div>
+
+  <script>
+    // Reading progress bar
+    const progressBar = document.getElementById('reading-progress-bar');
+    if (progressBar) {
+      const updateProgress = () => {
+        const scrollTop = window.scrollY;
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, scrollTop / maxScroll)) : 0;
+        progressBar.style.transform = `scaleX(${ratio})`;
+      };
+      updateProgress();
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      window.addEventListener('resize', updateProgress, { passive: true });
+    }
+
+    // Active ToC heading tracker
+    const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-target]'));
+    if (tocLinks.length > 0) {
+      const headingEls = tocLinks
+        .map((link) => document.getElementById(link.dataset.tocTarget || ''))
+        .filter((el): el is HTMLElement => Boolean(el));
+
+      const setActive = (id: string) => {
+        tocLinks.forEach((link) => {
+          link.setAttribute('data-active', String(link.dataset.tocTarget === id));
+        });
+      };
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((entry) => entry.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          if (visible[0]?.target.id) {
+            setActive(visible[0].target.id);
+          }
+        },
+        { rootMargin: '-84px 0px -68% 0px', threshold: 0 }
+      );
+
+      headingEls.forEach((el) => observer.observe(el));
+    }
+  </script>
+</BaseLayout>

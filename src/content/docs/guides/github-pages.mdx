@@ -1,0 +1,57 @@
+---
+title: GitHub Pages Deployment
+description: Publish your fork automatically to GitHub Pages with zero manual base-path configuration, Pagefind search indexing, and optional custom domains.
+section: guides
+order: 2
+badge: CI / CD
+updatedAt: 2026-12-21
+---
+import Steps from '@components/docs/Steps.astro';
+import StepItem from '@components/docs/StepItem.astro';
+import Callout from '@components/docs/Callout.astro';
+
+The repository ships with a hardened GitHub Actions workflow (`.github/workflows/deploy.yml`) using GitHub's official Pages artifact actions (`actions/upload-pages-artifact` and `actions/deploy-pages`) with least-privilege permissions.
+
+## Enable GitHub Pages on Your Fork
+
+<Steps>
+  <StepItem title="Open your forked repository settings">
+    Go to **Settings → Pages** in your GitHub repository.
+  </StepItem>
+
+  <StepItem title="Select GitHub Actions as the build source">
+    Under **Build and deployment → Source**, choose **GitHub Actions** (not "Deploy from a branch").
+  </StepItem>
+
+  <StepItem title="Push to main">
+    Every push to `main` (or manual dispatch from the **Actions** tab) runs:
+    1. `npm ci`
+    2. `npm run check` (Astro + TypeScript verification)
+    3. `npm run build` (Static site generation + Pagefind full-text search index)
+    4. Official Pages deployment to `https://<your-user>.github.io/<your-repo>/`
+  </StepItem>
+</Steps>
+
+## How Automatic Subpath Detection Works
+
+In `astro.config.mjs`, the template inspects GitHub's built-in `GITHUB_REPOSITORY` environment variable:
+
+- If your repository is `studio/my-ue-plugin`, it automatically sets:
+  - `site: "https://studio.github.io"`
+  - `base: "/my-ue-plugin"`
+- If your repository is a user/org root site (`studio/studio.github.io`), it automatically sets `base: "/"`.
+- All internal links, favicons, screenshots, videos, and Pagefind chunks pass through `withBase()` so nothing ever 404s under a subpath.
+
+## Using a Custom Domain
+
+If you attach a custom domain (for example `docs.myplugin.dev`):
+
+1. Add a `public/CNAME` file containing your domain (`docs.myplugin.dev`).
+2. In your GitHub repository go to **Settings → Secrets and variables → Actions → Variables** and add:
+   - `SITE_URL` = `https://docs.myplugin.dev`
+   - `BASE_PATH` = `/`
+3. Configure DNS records as prompted by GitHub Pages and enable **Enforce HTTPS**.
+
+<Callout variant="note" title="Security Defaults Included">
+  The deployment workflow requests only `contents: read`, `pages: write`, and `id-token: write`. Pull requests run `.github/workflows/ci.yml` without write permissions, external links enforce `rel="noopener noreferrer"`, and `.github/dependabot.yml` keeps npm and GitHub Actions dependencies up to date.
+</Callout>

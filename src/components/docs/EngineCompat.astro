@@ -1,0 +1,24 @@
+---
+import { siteConfig } from '@config/site.config';
+
+interface Props {
+  engine?: string;
+  versions?: string[];
+  platforms?: string[];
+  extras?: string[];
+}
+
+const {
+  engine = siteConfig.engine.name,
+  versions = siteConfig.engine.versions,
+  platforms = siteConfig.engine.platforms,
+  extras = [],
+} = Astro.props;
+---
+
+<div class="compat-strip" aria-label="Engine compatibility">
+  <span class="compat-tag" data-tone="accent">{engine}</span>
+  {versions.map((ver) => <span class="compat-tag">{ver}</span>)}
+  {platforms.map((platform) => <span class="compat-tag">{platform}</span>)}
+  {extras.map((item) => <span class="compat-tag">{item}</span>)}
+</div>

@@ -1,0 +1,23 @@
+---
+interface Props {
+  variant?: 'note' | 'tip' | 'warning' | 'danger' | 'engine';
+  title?: string;
+}
+
+const { variant = 'note', title } = Astro.props;
+
+const defaultTitles: Record<NonNullable<Props['variant']>, string> = {
+  note: 'Note',
+  tip: 'Tip',
+  warning: 'Warning',
+  danger: 'Caution',
+  engine: 'Engine Note',
+};
+---
+
+<aside class="callout" data-variant={variant}>
+  <div class="callout-title">{title || defaultTitles[variant]}</div>
+  <div class="callout-body">
+    <slot />
+  </div>
+</aside>

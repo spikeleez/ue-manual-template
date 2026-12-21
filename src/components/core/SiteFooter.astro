@@ -1,0 +1,60 @@
+---
+import { siteConfig } from '@config/site.config';
+import { withBase } from '@utils/url';
+---
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-grid">
+      <div>
+        <a href={withBase('/')} class="brand-link">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" />
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+              <line x1="12" y1="22.08" x2="12" y2="12" />
+            </svg>
+          </span>
+          <span>{siteConfig.site.name}</span>
+        </a>
+        {siteConfig.footer.note && <p class="footer-brand-note">{siteConfig.footer.note}</p>}
+      </div>
+
+      {
+        siteConfig.footer.columns.map((column) => (
+          <div>
+            <h2 class="footer-col-title">{column.title}</h2>
+            <ul class="footer-links">
+              {column.links.map((link) => (
+                <li>
+                  <a
+                    href={withBase(link.href)}
+                    class="footer-link"
+                    target={link.external ? '_blank' : undefined}
+                    rel={link.external ? 'noopener noreferrer' : undefined}
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+
+    <div class="footer-bottom">
+      <p>{siteConfig.footer.copyright}</p>
+      <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+        <span class="mono">{siteConfig.engine.name}</span>
+        {
+          siteConfig.engine.versions.length > 0 && (
+            <span class="mono">
+              {siteConfig.engine.versions[0]} – {siteConfig.engine.versions[siteConfig.engine.versions.length - 1]}
+            </span>
+          )
+        }
+      </div>
+    </div>
+  </div>
+</footer>

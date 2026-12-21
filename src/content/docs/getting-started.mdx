@@ -1,0 +1,92 @@
+---
+title: Getting Started
+description: Fork the repository, run the development server, and structure your Unreal Engine or Unity plugin documentation in minutes.
+section: getting-started
+order: 1
+badge: Start Here
+engineVersions: ['UE 5.3', 'UE 5.4', 'UE 5.5']
+updatedAt: 2026-12-21
+---
+import Callout from '@components/docs/Callout.astro';
+import Steps from '@components/docs/Steps.astro';
+import StepItem from '@components/docs/StepItem.astro';
+import EngineCompat from '@components/docs/EngineCompat.astro';
+
+This repository is a **fork-ready documentation and showcase kit** built for Unreal Engine, Unity, and real-time 3D tool authors. Nothing is locked to a specific plugin: branding, navigation, color tokens, animations, particles, and media components are all modular and driven by configuration.
+
+<EngineCompat extras={['Astro 7', 'React 19', 'MDX', 'Pagefind']} />
+
+## Quickstart
+
+<Steps>
+  <StepItem title="Fork or use this repository as a template">
+    Click **Use this template** (or **Fork**) on GitHub, then clone your copy locally:
+
+    ```bash
+    git clone https://github.com/<your-username>/<your-plugin-docs>.git
+    cd <your-plugin-docs>
+    ```
+  </StepItem>
+
+  <StepItem title="Install dependencies and start the local server">
+    Requires **Node.js 22+**.
+
+    ```bash
+    npm install
+    npm run dev
+    ```
+
+    Your site will be live locally at `http://localhost:4321` with instant HMR, dark/light theming, and live documentation search.
+  </StepItem>
+
+  <StepItem title="Customize your plugin identity">
+    Open `src/config/site.config.ts` to update your plugin name, engine versions, top navigation, sidebar sections, and feature toggles. Then edit `src/styles/tokens.css` if you want a custom color palette or font stack.
+  </StepItem>
+
+  <StepItem title="Replace the starter docs with your manual">
+    Add, edit, or delete `.md` and `.mdx` files inside `src/content/docs/`. The sidebar, Table of Contents, Prev/Next pagination, sitemap, and Pagefind search index update automatically.
+  </StepItem>
+</Steps>
+
+## Project Anatomy
+
+```text
+├── .github/workflows/
+│   ├── deploy.yml             # Automatic GitHub Pages build + Pagefind + deploy
+│   └── ci.yml                 # PR typecheck & build validation
+├── public/
+│   ├── media/                 # Drop your screenshots, MP4 loops, and posters here
+│   ├── favicon.svg
+│   └── .nojekyll              # Ensures GitHub Pages serves Astro assets
+├── src/
+│   ├── config/
+│   │   └── site.config.ts     # Single source of truth for site metadata & toggles
+│   ├── content/
+│   │   ├── docs/              # Your Markdown / MDX documentation pages
+│   │   └── changelog/         # Release notes & engine version updates
+│   ├── components/
+│   │   ├── core/              # Header, Footer, SearchModal, ThemeToggle, SmoothScroll
+│   │   ├── motion/            # Motion Reveal & GSAP ScrollChoreography
+│   │   ├── fx/                # High-DPI Canvas ParticleField
+│   │   ├── media/             # ScreenshotFrame, ImageCompare, VideoShowcase, MediaGallery
+│   │   └── docs/              # Callout, CodeTabs, ParamTable, EngineCompat, Steps
+│   ├── layouts/
+│   │   ├── BaseLayout.astro
+│   │   └── DocsLayout.astro
+│   ├── pages/                 # Landing page, /docs, /changelog, /404
+│   └── styles/                # Layered Vanilla CSS (tokens, reset, base, layout, prose)
+└── astro.config.mjs           # Auto GitHub Pages base-path detection
+```
+
+<Callout variant="tip" title="No Lock-In by Design">
+  Want a pure documentation site with no landing page? Replace `src/pages/index.astro` with a redirect to `/docs/getting-started` or build your own custom sections. Want zero smooth scroll or particles? Flip `smoothScroll: false` or `particles: false` in `src/config/site.config.ts`.
+</Callout>
+
+## Available Scripts
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start local development server with HMR and dev-mode search fallback |
+| `npm run check` | Run strict Astro + TypeScript diagnostics (`astro check`) |
+| `npm run build` | Build static HTML in `dist/` and generate the offline Pagefind search index |
+| `npm run preview` | Preview the production `dist/` bundle locally, including Pagefind search |

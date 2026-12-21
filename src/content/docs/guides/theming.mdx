@@ -1,0 +1,55 @@
+---
+title: Theming & Design Tokens
+description: Re-skin colors, dark/light surfaces, accent hues, typography, and motion timing from a single CSS token sheet.
+section: guides
+order: 1
+updatedAt: 2026-12-21
+---
+import Callout from '@components/docs/Callout.astro';
+
+This kit uses **layered Vanilla CSS** (`@layer reset, tokens, base, layout, components, prose, utilities;`) with semantic CSS Custom Properties instead of utility-class lock-in. That means zero framework upgrade churn and instant full-site theming.
+
+## Switching Built-In Accent Presets
+
+Change one line in `src/config/site.config.ts`:
+
+```ts
+theme: {
+  defaultMode: 'dark', // 'dark' | 'light' | 'system'
+  allowToggle: true,
+  accent: 'cobalt',    // 'amber' | 'cobalt' | 'emerald' | 'crimson' | 'custom'
+},
+```
+
+Every interactive focus ring, active sidebar indicator, ToC marker, button, callout accent, and even the Canvas `ParticleField` updates automatically.
+
+## Defining a Custom Brand Palette
+
+Set `accent: 'custom'` in `site.config.ts` and customize the HSL tokens in `src/styles/tokens.css`:
+
+```css
+/* src/styles/tokens.css */
+[data-accent='custom'] {
+  --accent-h: 192;
+  --accent-s: 88%;
+  --accent-l: 54%;
+  --accent-ink: #071318;
+}
+```
+
+## Surface, Typography & Spacing Tokens
+
+All core visual primitives live at the top of `src/styles/tokens.css`:
+
+| Token Group | Examples |
+| --- | --- |
+| Surfaces | `--bg-canvas`, `--bg-surface`, `--bg-elevated`, `--bg-inset`, `--bg-glass` |
+| Ink | `--text-primary`, `--text-secondary`, `--text-muted` |
+| Borders | `--border-subtle`, `--border-default`, `--border-strong` |
+| Typography | `--font-display`, `--font-sans`, `--font-mono`, `--text-hero` |
+| Geometry | `--container-max`, `--sidebar-width`, `--toc-width`, `--radius-md` |
+| Motion | `--ease-out`, `--duration-fast`, `--duration-base`, `--duration-slow` |
+
+<Callout variant="tip" title="Zero-Flash Dark & Light Mode">
+  An inline boot script in `BaseLayout.astro` applies `data-theme` before the browser's first paint, preventing white flashes on reload when dark mode is active.
+</Callout>

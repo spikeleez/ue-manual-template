@@ -1,0 +1,22 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { withBase } from '@utils/url';
+---
+
+<BaseLayout title="Page Not Found" description="The requested page does not exist.">
+  <section style="padding:clamp(5rem,12vw,8rem) 0;text-align:center;">
+    <div class="container" style="max-width:560px;">
+      <p class="mono" style="font-size:0.85rem;color:var(--accent);letter-spacing:0.12em;">
+        ERROR 404
+      </p>
+      <h1 style="font-size:var(--text-3xl);margin-top:0.6rem;">Page not found</h1>
+      <p style="margin-top:0.9rem;color:var(--text-secondary);">
+        The documentation page or asset you requested may have moved or been renamed.
+      </p>
+      <div style="margin-top:2rem;display:flex;justify-content:center;gap:0.75rem;flex-wrap:wrap;">
+        <a href={withBase('/')} class="btn btn-primary">Return Home</a>
+        <a href={withBase('/docs/getting-started')} class="btn btn-secondary">Open Docs</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

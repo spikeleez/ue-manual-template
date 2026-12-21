@@ -1,0 +1,52 @@
+---
+import { getDocsNavigation } from '@utils/docs';
+import { withBase } from '@utils/url';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import FeatureCard from '@components/docs/FeatureCard.astro';
+
+const { groups } = await getDocsNavigation();
+---
+
+<BaseLayout title="Documentation" description="Browse all documentation sections and guides.">
+  <section style="padding:clamp(3rem,6vw,4.5rem) 0;">
+    <div class="container">
+      <div style="max-width:62ch;margin-bottom:2.5rem;">
+        <p class="mono" style="font-size:0.76rem;text-transform:uppercase;letter-spacing:0.09em;color:var(--accent);margin-bottom:0.6rem;">
+          Documentation Index
+        </p>
+        <h1 style="font-size:var(--text-3xl);margin-bottom:0.75rem;">Browse Documentation</h1>
+        <p style="color:var(--text-secondary);">
+          Every Markdown or MDX file placed under <code>src/content/docs/</code> automatically appears here and in the documentation sidebar.
+        </p>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:2.5rem;">
+        {
+          groups.map((group) => (
+            <div>
+              <h2 style="font-size:var(--text-xl);margin-bottom:1rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border-subtle);">
+                {group.label}
+              </h2>
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem;">
+                {group.items.map((item) => (
+                  <FeatureCard
+                    eyebrow={item.badge || group.label}
+                    title={item.title}
+                    description={`Open ${item.title} documentation page.`}
+                    href={item.slug}
+                  />
+                ))}
+              </div>
+            </div>
+          ))
+        }
+      </div>
+
+      <div style="margin-top:2.5rem;">
+        <a href={withBase('/docs/getting-started')} class="btn btn-primary">
+          Start with Getting Started →
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

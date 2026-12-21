@@ -1,0 +1,365 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { siteConfig } from '@config/site.config';
+import { withBase } from '@utils/url';
+import ParticleField from '@components/fx/ParticleField';
+import Reveal from '@components/motion/Reveal';
+import ScrollChoreography from '@components/motion/ScrollChoreography';
+import ImageCompare from '@components/media/ImageCompare';
+import CodeTabs from '@components/docs/CodeTabs';
+import EngineCompat from '@components/docs/EngineCompat.astro';
+import FeatureCard from '@components/docs/FeatureCard.astro';
+
+const quickstartTabs = [
+  {
+    label: '1. Fork & Install',
+    language: 'bash',
+    code: `# Fork this repository on GitHub, then clone your fork
+git clone https://github.com/<your-user>/<your-plugin-docs>.git
+cd <your-plugin-docs>
+
+npm install
+npm run dev`,
+  },
+  {
+    label: '2. Configure Site',
+    language: 'ts',
+    code: `// src/config/site.config.ts
+export const siteConfig = {
+  site: {
+    name: 'My Unreal Plugin',
+    tagline: 'Procedural Lighting & Shader Pipeline for UE 5.5',
+  },
+  theme: { defaultMode: 'dark', accent: 'amber' },
+  features: { smoothScroll: true, particles: true, search: true },
+};`,
+  },
+  {
+    label: '3. Author MDX Docs',
+    language: 'mdx',
+    code: `---
+title: Quickstart
+description: Install and configure the plugin in Unreal Engine 5.
+section: getting-started
+order: 1
+engineVersions: ['UE 5.4', 'UE 5.5']
+---
+import ImageCompare from '@components/media/ImageCompare';
+
+<ImageCompare
+  client:visible
+  beforeSrc="/media/before.jpg"
+  afterSrc="/media/after.jpg"
+  beforeLabel="Default"
+  afterLabel="Plugin Pass"
+/>`,
+  },
+];
+
+const modules = [
+  {
+    eyebrow: 'Architecture',
+    title: 'Zero Hardcoding, Zero Lock-In',
+    description:
+      'Drive branding, navigation, sidebar sections, engine badges, and feature toggles from a single typed site.config.ts file. Delete or replace any page freely.',
+    href: '/docs/configuration',
+  },
+  {
+    eyebrow: 'Motion & Scroll',
+    title: 'Motion + GSAP ScrollTrigger + Lenis',
+    description:
+      'Combine declarative viewport reveals, scrubbed GSAP scroll choreography, and optional Lenis smooth scrolling — all automatically honoring prefers-reduced-motion.',
+    href: '/docs/components/motion-and-particles',
+  },
+  {
+    eyebrow: 'Ambient FX',
+    title: 'High-DPI Canvas Particle Engine',
+    description:
+      'Zero-dependency Canvas 2D particles with embers, dust, constellation, and node presets. Auto-pauses off-screen and inherits your active CSS accent token.',
+    href: '/docs/components/motion-and-particles',
+  },
+  {
+    eyebrow: 'Media Showcase',
+    title: 'Lightbox, Video Facade & Before/After',
+    description:
+      'Showcase high-res editor screenshots with fullscreen zoom, interactive Before/After render comparisons, auto-pausing MP4 loops, and privacy-first YouTube embeds.',
+    href: '/docs/components/media-showcase',
+  },
+  {
+    eyebrow: 'Game-Dev Docs',
+    title: 'C++, Blueprint & UPROPERTY Blocks',
+    description:
+      'Dual-theme Shiki syntax highlighting with one-click copy, multi-workflow code tabs, structured API property tables, callouts, and engine compatibility strips.',
+    href: '/docs/components/gamedev-blocks',
+  },
+  {
+    eyebrow: 'Deployment',
+    title: 'GitHub Pages & Offline Search',
+    description:
+      'Pre-wired GitHub Actions workflow auto-detects repository subpaths, builds static HTML, generates a Pagefind full-text index, and deploys securely with zero external keys.',
+    href: '/docs/guides/github-pages',
+  },
+];
+---
+
+<BaseLayout>
+  <!-- Hero Section -->
+  <section class="hero-section">
+    {
+      siteConfig.features.particles && (
+        <div class="hero-particles" aria-hidden="true">
+          <ParticleField client:idle preset="embers" density={42} speed={0.85} opacity={0.62} />
+        </div>
+      )
+    }
+
+    <div class="container hero-inner">
+      <Reveal client:load direction="up" distance={18} duration={0.55}>
+        <p class="hero-kicker mono">
+          {siteConfig.engine.name} · Unity · Game-Dev Documentation Kit
+        </p>
+        <h1 class="hero-title">
+          A modular foundation for plugin documentation &amp; technical showcases.
+        </h1>
+        <p class="hero-subtitle">
+          Fork this repository to ship fast, animated, static documentation sites on GitHub Pages.
+          Engineered with Astro, TypeScript, MDX, Motion, GSAP ScrollTrigger, Lenis, Canvas
+          particles, media lightboxes, and offline Pagefind search — with zero hardcoded constraints.
+        </p>
+
+        <div class="hero-actions">
+          <a href={withBase('/docs/getting-started')} class="btn btn-primary">
+            Read the Documentation
+          </a>
+          <a href={withBase('/docs/components/media-showcase')} class="btn btn-secondary">
+            Explore Kit Components
+          </a>
+        </div>
+
+        <div style="margin-top:2rem;">
+          <EngineCompat extras={['GitHub Pages Ready', 'MIT License']} />
+        </div>
+      </Reveal>
+    </div>
+  </section>
+
+  <!-- Interactive Media & Scroll Choreography Preview -->
+  <section class="showcase-section">
+    <div class="container">
+      <Reveal client:visible direction="up" distance={20}>
+        <div class="section-head">
+          <span class="mono section-eyebrow">Interactive Media Kit</span>
+          <h2 class="section-title">Show, don&rsquo;t just document.</h2>
+          <p class="section-lead">
+            Drag the handle or use arrow keys to compare two rendering passes. Every media component
+            — Before/After sliders, screenshot lightboxes, galleries, and video showcases — drops
+            directly into Markdown/MDX pages.
+          </p>
+        </div>
+      </Reveal>
+
+      <ScrollChoreography client:visible effect="scale-in" intensity={26}>
+        <ImageCompare
+          client:visible
+          beforeSrc="/media/demo-viewport-clay.jpg"
+          afterSrc="/media/demo-viewport-lit.jpg"
+          beforeAlt="Untextured grey clay wireframe viewport pass"
+          afterAlt="Final lit real-time global illumination viewport pass"
+          beforeLabel="Clay / Unlit Pass"
+          afterLabel="Final Lit GI Pass"
+          windowTitle="UE 5.5 Viewport — Interactive Before / After Component"
+          caption="Built-in ImageCompare island: pointer drag, touch gestures, keyboard accessibility, and automatic GitHub Pages subpath resolution."
+        />
+      </ScrollChoreography>
+    </div>
+  </section>
+
+  <!-- Modular Kit Capabilities -->
+  <section class="modules-section">
+    <div class="container">
+      <Reveal client:visible direction="up" distance={20}>
+        <div class="section-head">
+          <span class="mono section-eyebrow">Modular Architecture</span>
+          <h2 class="section-title">Everything you need in the box. Nothing forced on you.</h2>
+          <p class="section-lead">
+            Every system is isolated in its own module and controlled through design tokens and
+            configuration flags. Keep what serves your plugin and remove the rest without breaking
+            the build.
+          </p>
+        </div>
+      </Reveal>
+
+      <div class="modules-grid">
+        {
+          modules.map((mod, idx) => (
+            <Reveal client:visible direction="up" delay={idx * 0.05} distance={18}>
+              <FeatureCard
+                eyebrow={mod.eyebrow}
+                title={mod.title}
+                description={mod.description}
+                href={mod.href}
+              />
+            </Reveal>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Fork-to-Deploy Workflow -->
+  <section class="workflow-section">
+    <div class="container">
+      <div class="workflow-grid">
+        <Reveal client:visible direction="up" distance={20}>
+          <span class="mono section-eyebrow">Fork-Ready Workflow</span>
+          <h2 class="section-title">From fork to live GitHub Pages in minutes.</h2>
+          <p class="section-lead" style="margin-top:0.85rem;">
+            Push to <code>main</code> and the included GitHub Actions pipeline automatically derives
+            your repository base path, compiles static pages, indexes all docs with Pagefind, and
+            publishes via official GitHub Pages deployment actions.
+          </p>
+          <div style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-top:1.75rem;">
+            <a href={withBase('/docs/guides/github-pages')} class="btn btn-primary">
+              Deployment Guide
+            </a>
+            <a href={withBase('/docs/guides/theming')} class="btn btn-secondary">
+              Theming &amp; Tokens
+            </a>
+          </div>
+        </Reveal>
+
+        <Reveal client:visible direction="up" delay={0.08} distance={20}>
+          <CodeTabs client:visible items={quickstartTabs} />
+        </Reveal>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .hero-section {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(4.5rem, 10vw, 7.5rem) 0 clamp(3.5rem, 7vw, 5.5rem);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .hero-particles {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    mask-image: radial-gradient(ellipse 85% 80% at 50% 42%, #000 45%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 85% 80% at 50% 42%, #000 45%, transparent 100%);
+  }
+
+  .hero-inner {
+    position: relative;
+    z-index: 2;
+    max-width: 960px;
+    margin-inline: auto;
+  }
+
+  .hero-kicker {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    margin-bottom: 1rem;
+  }
+
+  .hero-title {
+    font-size: var(--text-hero);
+    letter-spacing: -0.032em;
+    line-height: 1.06;
+    max-width: 19ch;
+  }
+
+  .hero-subtitle {
+    margin-top: 1.4rem;
+    font-size: clamp(1.02rem, 1.4vw, 1.18rem);
+    color: var(--text-secondary);
+    max-width: 60ch;
+    line-height: 1.68;
+  }
+
+  .hero-actions {
+    margin-top: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+  }
+
+  .showcase-section,
+  .modules-section,
+  .workflow-section {
+    padding: clamp(3.5rem, 7vw, 5.5rem) 0;
+  }
+
+  .modules-section {
+    border-top: 1px solid var(--border-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--bg-inset);
+  }
+
+  .section-head {
+    max-width: 64ch;
+    margin-bottom: 2.25rem;
+  }
+
+  .section-eyebrow {
+    display: block;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--accent);
+    margin-bottom: 0.65rem;
+  }
+
+  .section-title {
+    font-size: var(--text-3xl);
+    letter-spacing: -0.028em;
+  }
+
+  .section-lead {
+    margin-top: 0.75rem;
+    color: var(--text-secondary);
+    font-size: var(--text-base);
+    line-height: 1.68;
+  }
+
+  .modules-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  .modules-grid > :global(div) {
+    display: flex;
+  }
+
+  .modules-grid :global(.surface-card) {
+    width: 100%;
+  }
+
+  .workflow-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: clamp(1.75rem, 4vw, 3.5rem);
+    align-items: center;
+  }
+
+  @media (max-width: 980px) {
+    .modules-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .workflow-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .modules-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

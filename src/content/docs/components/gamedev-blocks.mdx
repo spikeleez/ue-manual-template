@@ -1,0 +1,143 @@
+---
+title: Unreal & Game-Dev Blocks
+description: Document C++, Blueprints, HLSL shaders, Unity C#, UPROPERTY tables, engine compatibility badges, and technical callouts cleanly.
+section: components
+order: 3
+badge: UE / Unity
+engineVersions: ['UE 5.3', 'UE 5.4', 'UE 5.5']
+updatedAt: 2026-12-21
+---
+import CodeTabs from '@components/docs/CodeTabs';
+import ParamTable from '@components/docs/ParamTable.astro';
+import EngineCompat from '@components/docs/EngineCompat.astro';
+import Callout from '@components/docs/Callout.astro';
+
+Technical game-engine manuals frequently explain the same workflow across C++, Blueprints, `.ini` configuration, or Unity C#. These blocks keep technical reference pages readable and copy-ready.
+
+## Multi-Workflow Code Tabs (`CodeTabs`)
+
+<CodeTabs
+  client:visible
+  items={[
+    {
+      label: 'Unreal C++',
+      language: 'cpp',
+      code: `// MyPluginSubsystem.h
+#include "Subsystems/WorldSubsystem.h"
+#include "MyPluginSubsystem.generated.h"
+
+UCLASS()
+class MYPLUGIN_API UMyPluginSubsystem : public UWorldSubsystem
+{
+    GENERATED_BODY()
+
+public:
+    UFUNCTION(BlueprintCallable, Category = "MyPlugin|Lighting")
+    void ApplyGlobalPreset(FName PresetName, float BlendTime = 0.35f);
+};`,
+    },
+    {
+      label: 'Blueprint Flow',
+      language: 'text',
+      code: `[Event BeginPlay]
+  └─▶ [Get MyPluginSubsystem]
+        └─▶ [Apply Global Preset]
+              ├─ Preset Name : "Atrium_Warm"
+              └─ Blend Time  : 0.35`,
+    },
+    {
+      label: 'DefaultEngine.ini',
+      language: 'ini',
+      code: `[/Script/MyPlugin.MyPluginSettings]
+bEnableAsyncCompilation=True
+MaxConcurrentJobs=4
+CacheDirectoryName="MyPluginCache"`,
+    },
+    {
+      label: 'Unity C#',
+      language: 'csharp',
+      code: `using UnityEngine;
+
+public class PluginBootstrap : MonoBehaviour
+{
+    [SerializeField] private float blendDuration = 0.35f;
+
+    private void Start()
+    {
+        PluginRuntime.ApplyPreset("Atrium_Warm", blendDuration);
+    }
+}`,
+    },
+  ]}
+/>
+
+## Standard Fenced Code Blocks (Shiki Dual-Theme)
+
+Markdown code fences automatically render with Shiki dual-theme syntax highlighting (switching cleanly between dark and light themes) and include an automatic one-click **Copy** button:
+
+```cpp
+void UMyPluginSubsystem::ApplyGlobalPreset(FName PresetName, float BlendTime)
+{
+    if (const FPluginPreset* Preset = PresetTable.Find(PresetName))
+    {
+        ActiveBlendAlpha = 0.0f;
+        TargetBlendDuration = FMath::Max(0.01f, BlendTime);
+        TargetPreset = *Preset;
+    }
+}
+```
+
+## API / `UPROPERTY` / Blueprint Pin Tables (`ParamTable`)
+
+<ParamTable
+  nameLabel="UPROPERTY / Pin"
+  params={[
+    {
+      name: 'PresetName',
+      type: 'FName',
+      required: true,
+      description: 'Row name inside your DataTable asset defining lighting and post-process parameters.',
+    },
+    {
+      name: 'BlendTime',
+      type: 'float',
+      default: '0.35f',
+      description: 'Smooth interpolation duration in seconds when transitioning between active presets.',
+    },
+    {
+      name: 'bAffectVolumetricFog',
+      type: 'bool',
+      default: 'true',
+      description: 'When enabled, synchronizes ExponentialHeightFog scattering with the selected preset.',
+    },
+  ]}
+/>
+
+## Engine Compatibility Strip (`EngineCompat`)
+
+Reads your defaults from `siteConfig.engine`, or override per-page for platform-specific features:
+
+<EngineCompat
+  engine="Unreal Engine"
+  versions={['UE 5.4', 'UE 5.5']}
+  platforms={['Win64', 'Linux']}
+  extras={['DX12 / Vulkan', 'C++20']}
+/>
+
+## Callout Variants (`Callout`)
+
+<Callout variant="note" title="Architecture Note">
+  Subsystems are created automatically per `UWorld` instance and torn down cleanly during seamless travel.
+</Callout>
+
+<Callout variant="tip" title="Packaging Tip">
+  Mark editor-only helper modules as `Type: "Editor"` inside your `.uplugin` descriptor so shipping builds stay lean.
+</Callout>
+
+<Callout variant="warning" title="Shader Permutation Budget">
+  Enabling volumetric shadow caching adds 4 shader permutations per quality tier.
+</Callout>
+
+<Callout variant="danger" title="Breaking Change">
+  In v2.0, `LoadPresetSync` was removed in favor of async streaming via `FStreamableManager`.
+</Callout>
