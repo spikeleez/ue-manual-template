@@ -13,6 +13,8 @@ const docs = defineCollection({
   schema: z.object({
     title: z.string(),
     description: z.string(),
+    /** Manual / plugin ID matching an entry in `siteConfig.manuals` (defaults to first manual) */
+    manual: z.string().default('kit'),
     /** Section ID matching `siteConfig.sidebarSections` (or any custom ID) */
     section: z.string().default('getting-started'),
     /** Optional custom section display label when using ad-hoc section IDs */

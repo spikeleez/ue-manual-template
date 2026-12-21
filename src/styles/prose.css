@@ -2,7 +2,7 @@
   .prose {
     max-width: var(--prose-max);
     color: var(--text-secondary);
-    font-size: 1rem;
+    font-size: var(--text-base);
     line-height: 1.72;
   }
 
@@ -78,7 +78,7 @@
   }
 
   .prose :not(pre) > code {
-    font-size: 0.86em;
+    font-size: 0.85em;
     padding: 0.16em 0.44em;
     border-radius: var(--radius-xs);
     background: var(--bg-elevated);
@@ -86,19 +86,157 @@
     color: var(--text-primary);
   }
 
+  /* IDE Code Window Wrapper (progressively created around pre.astro-code) */
+  .code-wrapper {
+    position: relative;
+    margin: 1.5rem 0;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-default);
+    background: var(--code-bg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0.85rem;
+    background: var(--code-header-bg);
+    border-bottom: 1px solid var(--border-subtle);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+  }
+
+  .code-header-left {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+
+  .code-lang-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.14rem 0.48rem;
+    border-radius: 5px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+  }
+
+  .code-lang-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .code-lang-pill[data-lang='cpp'] .code-lang-dot,
+  .code-lang-pill[data-lang='c++'] .code-lang-dot,
+  .code-lang-pill[data-lang='hlsl'] .code-lang-dot {
+    background: #61afef;
+  }
+  .code-lang-pill[data-lang='csharp'] .code-lang-dot,
+  .code-lang-pill[data-lang='cs'] .code-lang-dot {
+    background: #38c98a;
+  }
+  .code-lang-pill[data-lang='ini'] .code-lang-dot,
+  .code-lang-pill[data-lang='json'] .code-lang-dot {
+    background: #e5c07b;
+  }
+  .code-lang-pill[data-lang='bash'] .code-lang-dot,
+  .code-lang-pill[data-lang='sh'] .code-lang-dot {
+    background: #98c379;
+  }
+  .code-lang-pill[data-lang='ts'] .code-lang-dot,
+  .code-lang-pill[data-lang='tsx'] .code-lang-dot {
+    background: #5aa9ff;
+  }
+
+  .code-filename {
+    color: var(--text-primary);
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   /* Shiki Dual-Theme Code Blocks */
   .prose pre.astro-code,
   .code-block pre.astro-code {
     position: relative;
-    margin: 1.35rem 0;
-    padding: 1.15rem 1.25rem;
+    margin: 1.5rem 0;
+    padding: 1rem 0;
     border-radius: var(--radius-md);
     border: 1px solid var(--border-default);
-    background-color: var(--bg-inset) !important;
+    background-color: var(--code-bg) !important;
     overflow-x: auto;
-    font-size: 0.865rem;
-    line-height: 1.65;
+    font-size: 0.855rem;
+    line-height: 1.7;
     box-shadow: var(--shadow-sm);
+  }
+
+  .code-wrapper pre.astro-code {
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .prose pre.astro-code code {
+    display: grid;
+    min-width: max-content;
+  }
+
+  .prose pre.astro-code .line {
+    padding-inline: 1.15rem;
+    min-height: 1.7em;
+    border-left: 2.5px solid transparent;
+  }
+
+  /* Optional IDE Line Numbers */
+  .prose pre.astro-code[data-line-numbers='true'] code {
+    counter-reset: code-line;
+  }
+
+  .prose pre.astro-code[data-line-numbers='true'] .line {
+    padding-left: 0.75rem;
+  }
+
+  .prose pre.astro-code[data-line-numbers='true'] .line::before {
+    counter-increment: code-line;
+    content: counter(code-line);
+    display: inline-block;
+    width: 1.9rem;
+    margin-right: 1rem;
+    text-align: right;
+    color: var(--code-line-num);
+    font-size: 0.76rem;
+    user-select: none;
+  }
+
+  /* Highlighted & Diff Lines */
+  .prose pre.astro-code .line[data-highlighted='true'] {
+    background: var(--code-highlight-bg);
+    border-left-color: var(--accent);
+  }
+
+  .prose pre.astro-code .line[data-diff='add'] {
+    background: var(--code-diff-add-bg);
+    border-left-color: var(--code-diff-add-bar);
+  }
+
+  .prose pre.astro-code .line[data-diff='remove'] {
+    background: var(--code-diff-del-bg);
+    border-left-color: var(--code-diff-del-bar);
   }
 
   [data-theme='dark'] .astro-code,
@@ -113,31 +251,18 @@
     background-color: transparent !important;
   }
 
-  .code-wrapper {
-    position: relative;
-    margin: 1.35rem 0;
-  }
-
-  .code-wrapper pre.astro-code {
-    margin: 0;
-    padding-right: 3.5rem;
-  }
-
   .code-copy-btn {
-    position: absolute;
-    top: 0.65rem;
-    right: 0.65rem;
-    z-index: 2;
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    padding: 0.32rem 0.58rem;
+    padding: 0.28rem 0.56rem;
     border-radius: var(--radius-xs);
     background: var(--bg-elevated);
     border: 1px solid var(--border-default);
     color: var(--text-secondary);
     font-family: var(--font-mono);
-    font-size: 0.72rem;
+    font-size: 0.7rem;
+    flex-shrink: 0;
     transition:
       color var(--duration-fast) var(--ease-out),
       border-color var(--duration-fast) var(--ease-out),
@@ -180,7 +305,7 @@
 
   .prose th {
     font-family: var(--font-mono);
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--text-primary);

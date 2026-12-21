@@ -71,11 +71,11 @@ public class PluginBootstrap : MonoBehaviour
   ]}
 />
 
-## Standard Fenced Code Blocks (Shiki Dual-Theme)
+## IDE-Formatted Fenced Code Blocks (Shiki `one-dark-pro` / `one-light`)
 
-Markdown code fences automatically render with Shiki dual-theme syntax highlighting (switching cleanly between dark and light themes) and include an automatic one-click **Copy** button:
+Markdown code fences automatically render inside an IDE window with **language pills, optional filenames (`title="..."`), automatic line numbers, line highlights (`{5-7}`), diff highlighting, and one-click Copy**:
 
-```cpp
+```cpp title="Source/MyPlugin/Private/MyPluginSubsystem.cpp" {5-7}
 void UMyPluginSubsystem::ApplyGlobalPreset(FName PresetName, float BlendTime)
 {
     if (const FPluginPreset* Preset = PresetTable.Find(PresetName))
@@ -85,6 +85,19 @@ void UMyPluginSubsystem::ApplyGlobalPreset(FName PresetName, float BlendTime)
         TargetPreset = *Preset;
     }
 }
+```
+
+### Highlighting API Migrations (`diff`)
+
+```diff title="Source/MyPlugin/MyPlugin.Build.cs"
+ PublicDependencyModuleNames.AddRange(new string[] {
+     "Core",
+     "CoreUObject",
+     "Engine",
+-    "Renderer",
++    "RenderCore",
++    "RHI",
+ });
 ```
 
 ## API / `UPROPERTY` / Blueprint Pin Tables (`ParamTable`)

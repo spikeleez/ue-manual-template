@@ -59,20 +59,30 @@
       rgba(255, 255, 255, 0.008) 100%
     );
 
-    /* Typography */
-    --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+    /* IDE Code Window surfaces & accents */
+    --code-bg: #0c0e13;
+    --code-header-bg: #13161d;
+    --code-line-num: #525a6a;
+    --code-highlight-bg: hsl(var(--accent-h) var(--accent-s) var(--accent-l) / 0.11);
+    --code-diff-add-bg: rgba(56, 201, 138, 0.12);
+    --code-diff-add-bar: #38c98a;
+    --code-diff-del-bg: rgba(242, 100, 100, 0.13);
+    --code-diff-del-bar: #f26464;
+
+    /* Typography — Inter Variable for crisp Swiss/Engine UI & Editorial Hierarchy */
+    --font-display: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
     /* Type scale */
     --text-xs: 0.75rem;
     --text-sm: 0.875rem;
-    --text-base: 1rem;
-    --text-lg: 1.125rem;
-    --text-xl: 1.35rem;
-    --text-2xl: 1.75rem;
-    --text-3xl: clamp(2rem, 3.2vw, 2.75rem);
-    --text-hero: clamp(2.45rem, 5.2vw, 4.25rem);
+    --text-base: 0.96875rem;
+    --text-lg: 1.1rem;
+    --text-xl: 1.32rem;
+    --text-2xl: 1.65rem;
+    --text-3xl: clamp(1.9rem, 3vw, 2.55rem);
+    --text-hero: clamp(2.35rem, 4.9vw, 3.95rem);
 
     /* Layout geometry */
     --container-max: 1260px;
@@ -149,6 +159,15 @@
       rgba(255, 255, 255, 0.85) 0%,
       rgba(247, 248, 246, 0.65) 100%
     );
+
+    --code-bg: #fafaf8;
+    --code-header-bg: #f1f2ef;
+    --code-line-num: #949ba8;
+    --code-highlight-bg: hsl(var(--accent-h) var(--accent-s) var(--accent-l) / 0.1);
+    --code-diff-add-bg: rgba(21, 143, 90, 0.1);
+    --code-diff-add-bar: #158f5a;
+    --code-diff-del-bg: rgba(200, 51, 51, 0.1);
+    --code-diff-del-bar: #c83333;
   }
 
   /* Built-in Accent Presets (select via siteConfig.theme.accent) */

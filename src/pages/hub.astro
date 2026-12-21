@@ -1,0 +1,38 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { siteConfig } from '@config/site.config';
+import { getPublishedDocs } from '@utils/docs';
+import HubCatalog from '@components/hub/HubCatalog';
+
+const allDocs = await getPublishedDocs();
+const docCounts: Record<string, number> = {};
+for (const doc of allDocs) {
+  const id = doc.data.manual || 'kit';
+  docCounts[id] = (docCounts[id] || 0) + 1;
+}
+---
+
+<BaseLayout
+  title="Documentation Hub"
+  description="Browse all plugin manuals, Unreal Engine tools, and technical documentation sets hosted in this hub."
+>
+  <section style="padding:clamp(3rem,6vw,4.75rem) 0 5.5rem;">
+    <div class="container">
+      <header style="max-width:66ch;margin-bottom:2.5rem;">
+        <p class="mono" style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.09em;color:var(--accent);margin-bottom:0.6rem;">
+          Multi-Plugin Documentation Hub
+        </p>
+        <h1 style="font-size:var(--text-3xl);margin-bottom:0.75rem;">
+          One repository. Unlimited plugin manuals.
+        </h1>
+        <p style="color:var(--text-secondary);line-height:1.68;">
+          Register one plugin for a focused manual, or register an entire suite of Unreal Engine /
+          Unity plugins in <code>src/config/site.config.ts</code>. Each manual gets its own scoped
+          sidebar, engine compatibility badges, and optional accent theme.
+        </p>
+      </header>
+
+      <HubCatalog client:load manuals={siteConfig.manuals} docCounts={docCounts} />
+    </div>
+  </section>
+</BaseLayout>

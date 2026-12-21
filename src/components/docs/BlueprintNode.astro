@@ -1,0 +1,110 @@
+---
+export type BlueprintPinType =
+  | 'exec'
+  | 'bool'
+  | 'int'
+  | 'float'
+  | 'string'
+  | 'name'
+  | 'vector'
+  | 'object'
+  | 'struct'
+  | 'enum';
+
+export interface BlueprintPin {
+  name: string;
+  type: BlueprintPinType;
+  defaultValue?: string;
+}
+
+interface Props {
+  title: string;
+  subtitle?: string;
+  kind?: 'function' | 'pure' | 'event' | 'macro' | 'latent';
+  inputs?: BlueprintPin[];
+  outputs?: BlueprintPin[];
+  cppSignature?: string;
+}
+
+const {
+  title,
+  subtitle,
+  kind = 'function',
+  inputs = [],
+  outputs = [],
+  cppSignature,
+} = Astro.props;
+
+const pinColors: Record<BlueprintPinType, string> = {
+  exec: '#f3f4f6',
+  bool: '#c92a2a',
+  int: '#20c997',
+  float: '#74c63c',
+  string: '#e64980',
+  name: '#b197fc',
+  vector: '#f59f00',
+  object: '#339af0',
+  struct: '#4263eb',
+  enum: '#15aabf',
+};
+
+const kindLabels: Record<NonNullable<Props['kind']>, string> = {
+  function: 'FUNCTION',
+  pure: 'PURE',
+  event: 'EVENT',
+  macro: 'MACRO',
+  latent: 'LATENT',
+};
+---
+
+<div class="bp-node" data-kind={kind}>
+  <div class="bp-header">
+    <div>
+      <div class="bp-title">{title}</div>
+      {subtitle && <div class="bp-subtitle">{subtitle}</div>}
+    </div>
+    <span class="bp-kind-tag">{kindLabels[kind]}</span>
+  </div>
+
+  <div class="bp-body">
+    <div class="bp-col bp-inputs">
+      {
+        inputs.map((pin) => (
+          <div class="bp-pin">
+            <span
+              class={pin.type === 'exec' ? 'bp-pin-exec' : 'bp-pin-dot'}
+              style={`--pin-color:${pinColors[pin.type]}`}
+              aria-hidden="true"
+            />
+            <span class="bp-pin-name">{pin.name}</span>
+            {pin.defaultValue && <span class="bp-pin-default">{pin.defaultValue}</span>}
+          </div>
+        ))
+      }
+    </div>
+
+    <div class="bp-col bp-outputs">
+      {
+        outputs.map((pin) => (
+          <div class="bp-pin bp-pin-right">
+            <span class="bp-pin-name">{pin.name}</span>
+            <span
+              class={pin.type === 'exec' ? 'bp-pin-exec' : 'bp-pin-dot'}
+              style={`--pin-color:${pinColors[pin.type]}`}
+              aria-hidden="true"
+            />
+          </div>
+        ))
+      }
+    </div>
+  </div>
+
+  {
+    cppSignature && (
+      <div class="bp-footer">
+        <span class="mono" style="font-size:0.7rem;color:var(--text-muted);">C++</span>
+        <code class="bp-cpp-sig">{cppSignature}</code>
+      </div>
+    )
+  }
+</div>

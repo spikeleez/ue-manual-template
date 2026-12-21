@@ -1,0 +1,23 @@
+---
+version: '1.1.0'
+title: 'Multi-Plugin Hub, Inter Typography, IDE Code Windows & UE Interactive Suite'
+date: 2026-12-21
+engineVersions: ['UE 5.3', 'UE 5.4', 'UE 5.5']
+tag: 'feature'
+summary: 'Major upgrade adding Multi-Plugin Documentation Hub support (/hub + sidebar manual switcher + per-manual accents), Inter optical typography, One Dark Pro IDE code windows, 8 new Unreal Engine interactive doc components, and AGENTS.md for standardized AI-assisted development.'
+---
+
+### Highlights in v1.1.0
+
+- **Multi-Plugin Documentation Hub Mode**: Register 1 manual for a focused plugin site or 2+ manuals in `siteConfig.manuals` to automatically unlock the filterable `/hub` catalog, manual-scoped sidebars, sidebar Manual Switcher, and per-manual accent colors (`amber`, `cobalt`, `emerald`, `crimson`).
+- **Inter Typography & IDE Code Formatting**: Switched display & body typography to **Inter** (optical variable with `cv02`/`cv03`/`cv04`/`cv11` features) paired with **JetBrains Mono**. Upgraded Shiki to `one-dark-pro` / `one-light` with automatic IDE header bars, language pills, filename titles (`title="..."`), line numbers, line highlights (`{3,6-8}`), diff highlights, and syntax-colored `CodeTabs`.
+- **8 New Unreal Engine Documentation Components**:
+  - `BlueprintNode` (visual Blueprint cards with authentic pin colors and C++ signatures)
+  - `ImageHotspots` (clickable numbered viewport/editor annotations)
+  - `RenderPassViewer` (multi-pass viewport switcher + Lightbox)
+  - `PerfChart` (animated GPU/CPU/VRAM benchmark bar charts)
+  - `CVarTable` (searchable, filterable Console Variables with one-click copy)
+  - `FileTree` (`.uplugin` & module hierarchy viewer)
+  - `ShortcutBar` (editor hotkey reference matrix)
+  - `Accordion` (Motion-animated troubleshooting & migration FAQs)
+- **`AGENTS.md` AI Standard**: Added a root `AGENTS.md` contract so any LLM/AI coding assistant building a site on a fork adheres cleanly to the kit's architecture, components, CSS tokens, and GitHub Pages subpath conventions.

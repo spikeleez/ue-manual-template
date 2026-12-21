@@ -1,0 +1,74 @@
+---
+export interface FileTreeNode {
+  name: string;
+  type?: 'folder' | 'file';
+  badge?: string;
+  highlight?: boolean;
+  comment?: string;
+  children?: FileTreeNode[];
+}
+
+interface Props {
+  title?: string;
+  nodes: FileTreeNode[];
+}
+
+const { title = 'Plugin Module Structure', nodes } = Astro.props;
+
+interface FlatRow {
+  name: string;
+  type: 'folder' | 'file';
+  depth: number;
+  badge?: string;
+  highlight?: boolean;
+  comment?: string;
+}
+
+function flatten(list: FileTreeNode[], depth = 0): FlatRow[] {
+  const rows: FlatRow[] = [];
+  for (const item of list) {
+    const isFolder = item.type === 'folder' || Boolean(item.children?.length);
+    rows.push({
+      name: item.name,
+      type: isFolder ? 'folder' : 'file',
+      depth,
+      badge: item.badge,
+      highlight: item.highlight,
+      comment: item.comment,
+    });
+    if (item.children?.length) {
+      rows.push(...flatten(item.children, depth + 1));
+    }
+  }
+  return rows;
+}
+
+const rows = flatten(nodes);
+---
+
+<div class="filetree-card">
+  <div class="filetree-header">
+    <span class="mono">{title}</span>
+  </div>
+  <ul class="filetree-list" role="tree">
+    {
+      rows.map((row) => (
+        <li
+          class="filetree-row"
+          data-highlight={row.highlight ? 'true' : undefined}
+          style={`padding-left:${0.9 + row.depth * 1.25}rem;`}
+          role="treeitem"
+        >
+          <span class="filetree-icon" aria-hidden="true">
+            {row.type === 'folder' ? '▸' : '·'}
+          </span>
+          <span class="filetree-name" data-folder={row.type === 'folder' ? 'true' : undefined}>
+            {row.name}
+          </span>
+          {row.badge && <span class="filetree-badge">{row.badge}</span>}
+          {row.comment && <span class="filetree-comment">{row.comment}</span>}
+        </li>
+      ))
+    }
+  </ul>
+</div>

@@ -1,0 +1,84 @@
+---
+title: Rendering & Shader Plugin (Sample Manual)
+description: Example second documentation manual hosted inside the same Documentation Hub — featuring its own Cobalt accent, scoped sidebar, HLSL formatting, and GPU benchmarks.
+manual: sample-rendering
+section: plugin-overview
+order: 1
+badge: Hub Sample
+engineVersions: ['UE 5.4', 'UE 5.5']
+updatedAt: 2026-12-21
+---
+import Callout from '@components/docs/Callout.astro';
+import ImageCompare from '@components/media/ImageCompare';
+import PerfChart from '@components/docs/PerfChart';
+import CVarTable from '@components/docs/CVarTable';
+
+<Callout variant="engine" title="Multi-Plugin Hub Example">
+  Notice two things on this page: the left sidebar switched automatically to **Sample: Rendering & Shader Plugin** and the theme accent shifted to **Cobalt** (`accent: 'cobalt'` in `siteConfig.manuals`). Delete this file if you only need a single-plugin manual, or duplicate the pattern to host 10+ plugins in one Hub.
+</Callout>
+
+## Visual Comparison
+
+<ImageCompare
+  client:visible
+  beforeSrc="/media/demo-viewport-clay.jpg"
+  afterSrc="/media/demo-viewport-lit.jpg"
+  beforeLabel="Base Unlit Buffer"
+  afterLabel="Custom RDG Pass"
+  windowTitle="RDG Post-Process Output"
+/>
+
+## HLSL Shader Entry Point
+
+Fenced code blocks automatically render with **IDE headers, language indicators, line numbers, and line highlights** (`{7-10}`):
+
+```hlsl title="Shaders/Private/RadianceInject.usf" {7-10}
+#include "/Engine/Private/Common.ush"
+
+Texture2D<float4> SceneColorTexture;
+RWTexture2D<float4> OutRadianceTexture;
+float RadianceIntensity;
+
+[numthreads(8, 8, 1)]
+void MainCS(uint3 DispatchThreadId : SV_DispatchThreadID)
+{
+    float4 BaseSample = SceneColorTexture.Load(int3(DispatchThreadId.xy, 0));
+    OutRadianceTexture[DispatchThreadId.xy] = BaseSample * RadianceIntensity;
+}
+```
+
+## Runtime Benchmark
+
+<PerfChart
+  client:visible
+  title="Compute Dispatch Cost (1440p)"
+  unit="ms"
+  rows={[
+    { label: 'RTX 4070', baseline: 2.1, optimized: 1.15, note: 'Async Compute On' },
+    { label: 'RTX 3060', baseline: 3.4, optimized: 1.9, note: 'Standard Queue' },
+  ]}
+/>
+
+## Key Console Variables
+
+<CVarTable
+  client:visible
+  items={[
+    {
+      name: 'r.SampleRender.Intensity',
+      type: 'float',
+      defaultValue: '1.0',
+      range: '0.0 – 4.0',
+      category: 'Lighting',
+      description: 'Global multiplier applied inside RadianceInject.usf.',
+    },
+    {
+      name: 'r.SampleRender.HalfRes',
+      type: 'bool',
+      defaultValue: '1',
+      range: '0 | 1',
+      category: 'Performance',
+      description: 'Evaluates indirect radiance at half resolution with bilateral upsampling.',
+    },
+  ]}
+/>

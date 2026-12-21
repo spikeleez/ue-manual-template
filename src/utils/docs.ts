@@ -1,5 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { siteConfig } from '@config/site.config';
+import { siteConfig, type ManualProjectConfig } from '@config/site.config';
 
 export type DocEntry = CollectionEntry<'docs'>;
 
@@ -9,6 +9,7 @@ export interface SidebarItem {
   title: string;
   badge?: string;
   order: number;
+  manual: string;
 }
 
 export interface SidebarGroup {
@@ -23,8 +24,21 @@ export function docHref(docId: string): string {
   return clean ? `/docs/${clean}` : '/docs';
 }
 
-export async function getPublishedDocs(): Promise<DocEntry[]> {
-  const entries = await getCollection('docs', ({ data }) => !data.draft);
+export function getManualConfig(manualId?: string): ManualProjectConfig | undefined {
+  if (!siteConfig.manuals.length) return undefined;
+  if (!manualId) return siteConfig.manuals[0];
+  return siteConfig.manuals.find((m) => m.id === manualId) || siteConfig.manuals[0];
+}
+
+export async function getPublishedDocs(manualId?: string): Promise<DocEntry[]> {
+  const entries = await getCollection('docs', ({ data }) => {
+    if (data.draft) return false;
+    if (manualId && siteConfig.manuals.length > 1) {
+      return data.manual === manualId;
+    }
+    return true;
+  });
+
   return entries.sort((a, b) => {
     const orderDiff = a.data.order - b.data.order;
     if (orderDiff !== 0) return orderDiff;
@@ -39,11 +53,11 @@ function formatSectionLabel(sectionId: string): string {
     .join(' ');
 }
 
-export async function getDocsNavigation(): Promise<{
+export async function getDocsNavigation(manualId?: string): Promise<{
   groups: SidebarGroup[];
   flat: SidebarItem[];
 }> {
-  const docs = await getPublishedDocs();
+  const docs = await getPublishedDocs(manualId);
   const configuredSections = new Map(
     siteConfig.sidebarSections.map((section) => [section.id, section])
   );
@@ -71,6 +85,7 @@ export async function getDocsNavigation(): Promise<{
       title: doc.data.title,
       badge: doc.data.badge,
       order: doc.data.order,
+      manual: doc.data.manual,
     });
   }
 
@@ -87,11 +102,14 @@ export async function getDocsNavigation(): Promise<{
   return { groups, flat };
 }
 
-export async function getPrevNextDocs(currentId: string): Promise<{
+export async function getPrevNextDocs(
+  currentId: string,
+  manualId?: string
+): Promise<{
   prev: SidebarItem | null;
   next: SidebarItem | null;
 }> {
-  const { flat } = await getDocsNavigation();
+  const { flat } = await getDocsNavigation(manualId);
   const index = flat.findIndex((item) => item.id === currentId);
   if (index === -1) return { prev: null, next: null };
 

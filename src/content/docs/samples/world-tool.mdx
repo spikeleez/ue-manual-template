@@ -1,0 +1,70 @@
+---
+title: Procedural World Tool (Sample Manual)
+description: Example third documentation manual in the Hub — featuring an Emerald accent, Blueprint node reference, viewport hotspots, and editor hotkeys.
+manual: sample-world
+section: plugin-overview
+order: 1
+badge: Beta Sample
+engineVersions: ['UE 5.3', 'UE 5.4', 'UE 5.5']
+updatedAt: 2026-12-21
+---
+import Callout from '@components/docs/Callout.astro';
+import BlueprintNode from '@components/docs/BlueprintNode.astro';
+import ShortcutBar from '@components/docs/ShortcutBar.astro';
+import FileTree from '@components/docs/FileTree.astro';
+
+<Callout variant="tip" title="Per-Plugin Branding Inside One Hub">
+  This manual uses `manual: sample-world` with `accent: 'emerald'`. Use the **Active Manual** switcher in the left sidebar or visit `/hub` to jump between manuals seamlessly.
+</Callout>
+
+## Core Blueprint API
+
+<BlueprintNode
+  title="Scatter Biome Instances"
+  subtitle="Target is Procedural World Subsystem"
+  kind="function"
+  inputs={[
+    { name: 'Exec', type: 'exec' },
+    { name: 'Biome Data', type: 'object' },
+    { name: 'Bounds Extent', type: 'vector', defaultValue: '2000, 2000, 500' },
+    { name: 'Seed', type: 'int', defaultValue: '42' },
+  ]}
+  outputs={[
+    { name: 'Then', type: 'exec' },
+    { name: 'Instance Count', type: 'int' },
+  ]}
+  cppSignature="int32 UWorldScatterSubsystem::ScatterBiomeInstances(UBiomeAsset* BiomeData, FVector BoundsExtent, int32 Seed);"
+/>
+
+## Editor Mode Shortcuts
+
+<ShortcutBar
+  title="World Scatter Mode Hotkeys"
+  items={[
+    { keys: ['Shift', '4'], action: 'Enter Scatter Edit Mode', context: 'Level Editor' },
+    { keys: ['Ctrl', 'R'], action: 'Reseed Selected Volume', context: 'Viewport' },
+    { keys: ['H'], action: 'Toggle Density Heatmap', context: 'Viewport' },
+  ]}
+/>
+
+## Plugin Directory Layout
+
+<FileTree
+  title="Plugins/SampleWorldTool/"
+  nodes={[
+    { name: 'SampleWorldTool.uplugin', badge: 'Descriptor', highlight: true },
+    {
+      name: 'Source/',
+      children: [
+        { name: 'WorldScatterRuntime/', badge: 'Runtime' },
+        { name: 'WorldScatterEditor/', badge: 'Editor' },
+      ],
+    },
+    {
+      name: 'Content/',
+      children: [
+        { name: 'PCG/PCG_BiomeScatter.uasset', badge: 'PCG' },
+      ],
+    },
+  ]}
+/>

@@ -1,0 +1,250 @@
+---
+title: Unreal Engine Interactive Blocks
+description: Interactive Blueprint nodes, annotated viewport hotspots, multi-pass buffer viewers, GPU benchmark charts, searchable CVar inspectors, plugin module trees, hotkeys, and troubleshooting accordions.
+manual: kit
+section: components
+order: 2
+badge: UE Suite
+engineVersions: ['UE 5.3', 'UE 5.4', 'UE 5.5']
+updatedAt: 2026-12-21
+---
+import BlueprintNode from '@components/docs/BlueprintNode.astro';
+import ImageHotspots from '@components/media/ImageHotspots';
+import RenderPassViewer from '@components/media/RenderPassViewer';
+import PerfChart from '@components/docs/PerfChart';
+import CVarTable from '@components/docs/CVarTable';
+import FileTree from '@components/docs/FileTree.astro';
+import ShortcutBar from '@components/docs/ShortcutBar.astro';
+import Accordion from '@components/docs/Accordion';
+
+Different Unreal Engine plugins need different ways to explain complex workflows — rendering passes, Blueprint graphs, console variables, hardware budgets, or editor hotkeys. Every block below is props-driven, theme-aware, and drops straight into any `.mdx` file.
+
+## 1. Visual Blueprint Nodes (`BlueprintNode`)
+
+Document exposed Blueprint nodes with authentic pin colors (`exec`, `bool`, `int`, `float`, `string`, `name`, `vector`, `object`, `struct`, `enum`) and optional C++ signatures — without maintaining screenshots that go stale every engine update.
+
+<BlueprintNode
+  title="Apply Volumetric Preset"
+  subtitle="Target is MyPlugin World Subsystem"
+  kind="function"
+  inputs={[
+    { name: 'Exec', type: 'exec' },
+    { name: 'Target', type: 'object' },
+    { name: 'Preset Name', type: 'name', defaultValue: 'Atrium_Warm' },
+    { name: 'Blend Time', type: 'float', defaultValue: '0.35' },
+    { name: 'Sync Fog', type: 'bool', defaultValue: 'true' },
+  ]}
+  outputs={[
+    { name: 'Then', type: 'exec' },
+    { name: 'Success', type: 'bool' },
+    { name: 'Active Hash', type: 'int' },
+  ]}
+  cppSignature="bool UMyPluginSubsystem::ApplyVolumetricPreset(FName PresetName, float BlendTime = 0.35f, bool bSyncFog = true);"
+/>
+
+<BlueprintNode
+  title="Get Surface Roughness At Location"
+  subtitle="Pure Query · Thread Safe"
+  kind="pure"
+  inputs={[
+    { name: 'World Position', type: 'vector', defaultValue: '0, 0, 0' },
+    { name: 'Sample Radius', type: 'float', defaultValue: '25.0' },
+  ]}
+  outputs={[
+    { name: 'Roughness', type: 'float' },
+    { name: 'Material Tag', type: 'name' },
+  ]}
+/>
+
+## 2. Annotated Viewport Hotspots (`ImageHotspots`)
+
+Click numbered pins placed over any editor panel, material graph, or 3D viewport capture to explain specific controls cleanly without cluttered arrow overlays.
+
+<ImageHotspots
+  client:visible
+  src="/media/demo-viewport-lit.jpg"
+  alt="Annotated Unreal Engine 5 architectural viewport"
+  windowTitle="UE 5.5 Viewport — Interactive Feature Pins"
+  hotspots={[
+    {
+      x: 52,
+      y: 24,
+      title: 'Overhead Louver Light Portal',
+      badge: 'Skylight Pass',
+      description: 'Directional skylight portals inject soft multi-bounce radiance through architectural louvers with zero baked lightmaps.',
+    },
+    {
+      x: 68,
+      y: 56,
+      title: 'Volumetric Scattering Volume',
+      badge: 'Fog Cascade',
+      description: 'Temporal reprojection smooths anisotropic god-rays across camera motion while keeping GPU cost under 0.4 ms.',
+    },
+    {
+      x: 42,
+      y: 84,
+      title: 'Hybrid Wet Slate Reflections',
+      badge: 'PBR / Ray Query',
+      description: 'Screen-space traces fall back cleanly to irradiance probes at grazing angles for stable floor specular highlights.',
+    },
+  ]}
+  caption="Click pins directly on the viewport or select pills below to walk readers through complex setups."
+/>
+
+## 3. Multi-Pass Buffer Switcher (`RenderPassViewer`)
+
+When a 2-image Before/After slider isn&rsquo;t enough, let users flip across 3+ render buffers, LOD stages, or lookdev captures with fullscreen Lightbox inspection.
+
+<RenderPassViewer
+  client:visible
+  windowTitle="Multi-Pass Buffer Inspector"
+  passes={[
+    {
+      label: 'Final Lit GI',
+      src: '/media/demo-viewport-lit.jpg',
+      alt: 'Final lit global illumination pass',
+      meta: '1440p · 60 FPS',
+      description: 'Full real-time global illumination, reflections, and volumetric scattering active.',
+    },
+    {
+      label: 'Clay Wireframe',
+      src: '/media/demo-viewport-clay.jpg',
+      alt: 'Untextured clay wireframe geometry pass',
+      meta: 'Proxy Topology',
+      description: 'Neutral ambient occlusion clay visualization for auditing mesh density and louver geometry.',
+    },
+    {
+      label: 'Material Lookdev',
+      src: '/media/demo-material-sphere.jpg',
+      alt: 'Procedural carbon and bronze material sphere',
+      meta: '42 Instructions',
+      description: 'Isolated procedural shader calibration on a neutral studio lookdev rig.',
+    },
+  ]}
+/>
+
+## 4. Hardware Performance Benchmarks (`PerfChart`)
+
+Present clear GPU frame time, CPU tick cost, VRAM, or draw-call gains across real target platforms.
+
+<PerfChart
+  client:visible
+  title="GPU Frame Time — 1440p High Preset"
+  subtitle="Measured via Unreal Insights across a 120-frame camera flythrough (lower is better)"
+  unit="ms"
+  baselineLabel="Default Engine Pass"
+  optimizedLabel="With Plugin Caching"
+  lowerIsBetter={true}
+  rows={[
+    { label: 'RTX 4070 (DX12)', baseline: 4.8, optimized: 2.6, note: 'Hardware Ray Tracing' },
+    { label: 'PlayStation 5 (60Hz)', baseline: 6.2, optimized: 3.7, note: 'TSR 75% Scale' },
+    { label: 'Steam Deck (720p)', baseline: 11.4, optimized: 6.9, note: 'Vulkan Mobile Path' },
+  ]}
+/>
+
+## 5. Searchable Console Variables (`CVarTable`)
+
+Filterable CVar & Engine Settings reference with one-click command copy for Unreal&rsquo;s `~` console.
+
+<CVarTable
+  client:visible
+  title="Runtime Console Variables"
+  items={[
+    {
+      name: 'r.MyPlugin.Quality',
+      type: 'int',
+      defaultValue: '2',
+      range: '0 – 3',
+      category: 'Scalability',
+      description: 'Controls temporal sample count and indirect bounce cache resolution (0 = Low, 3 = Cinematic).',
+    },
+    {
+      name: 'r.MyPlugin.AsyncCompute',
+      type: 'bool',
+      defaultValue: '1',
+      range: '0 | 1',
+      category: 'Performance',
+      description: 'Dispatches volumetric filtering on the GPU async compute queue on DX12 and Vulkan.',
+    },
+    {
+      name: 'r.MyPlugin.DebugMode',
+      type: 'int',
+      defaultValue: '0',
+      range: '0 – 4',
+      category: 'Debug',
+      description: 'Visualizes probe density (1), temporal history confidence (2), or shader cost heatmap (3).',
+    },
+    {
+      name: 'r.MyPlugin.CacheBudgetMB',
+      type: 'float',
+      defaultValue: '64.0',
+      range: '16 – 512',
+      category: 'Memory',
+      description: 'Maximum VRAM pool allocated for persistent irradiance tiles before LRU eviction.',
+    },
+  ]}
+/>
+
+## 6. Plugin Module Tree (`FileTree`)
+
+Document `.uplugin` structures, runtime vs. editor module boundaries, and shader directories clearly.
+
+<FileTree
+  title="Plugins/MyUnrealPlugin/"
+  nodes={[
+    { name: 'MyUnrealPlugin.uplugin', badge: 'Descriptor', highlight: true, comment: 'Module loading phases' },
+    {
+      name: 'Source/',
+      children: [
+        { name: 'MyPluginRuntime/', badge: 'Runtime', comment: 'Subsystems, components, RDG passes' },
+        { name: 'MyPluginEditor/', badge: 'Editor', comment: 'Viewport tools, Details customizations' },
+      ],
+    },
+    {
+      name: 'Shaders/',
+      children: [
+        { name: 'Private/TemporalResolve.usf', badge: 'HLSL', highlight: true },
+        { name: 'Private/Common.ush', badge: 'HLSL' },
+      ],
+    },
+    {
+      name: 'Config/',
+      children: [{ name: 'DefaultMyPlugin.ini', comment: 'Scalability tiers & defaults' }],
+    },
+  ]}
+/>
+
+## 7. Editor Hotkeys (`ShortcutBar`)
+
+<ShortcutBar
+  title="Viewport Tool Hotkeys"
+  items={[
+    { keys: ['Ctrl', 'Shift', 'G'], action: 'Toggle Debug Buffer Overlay', context: 'Level Viewport' },
+    { keys: ['Alt', 'Drag'], action: 'Duplicate Spline Control Point', context: 'Spline Edit Mode' },
+    { keys: ['['], action: 'Decrease Brush Radius', context: 'Foliage / Scatter Tool' },
+    { keys: [']'], action: 'Increase Brush Radius', context: 'Foliage / Scatter Tool' },
+  ]}
+/>
+
+## 8. Troubleshooting & Migration Accordions (`Accordion`)
+
+<Accordion
+  client:visible
+  items={[
+    {
+      title: 'Packaging fails with "Shader directory mapping not found"',
+      badge: 'Packaging',
+      content: 'Verify that AddShaderSourceDirectoryMapping is called inside StartupModule() of your Runtime module (LoadingPhase: PostConfigInit) and that Shaders/ is listed in AdditionalNonAssetDirectoriesToCopy if shipping custom assets.',
+    },
+    {
+      title: 'Upgrading a project from Unreal Engine 5.3 to 5.5',
+      badge: 'Migration',
+      content: 'Regenerate Visual Studio / Rider project files, clear Intermediate/ and Saved/ShaderDebugInfo/, and update deprecated FRenderGraphBuilder calls as documented in the Changelog.',
+    },
+    {
+      title: 'How to disable optional plugin passes on low-spec / handheld targets',
+      badge: 'Scalability',
+      content: 'Add device profile overrides inside Config/DefaultDeviceProfiles.ini setting r.MyPlugin.Quality=0 and r.MyPlugin.AsyncCompute=0 for handheld or mobile profiles.',
+    },
+  ]}
+/>

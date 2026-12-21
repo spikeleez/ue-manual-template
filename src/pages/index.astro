@@ -12,91 +12,86 @@ import FeatureCard from '@components/docs/FeatureCard.astro';
 
 const quickstartTabs = [
   {
-    label: '1. Fork & Install',
+    label: '1. Fork & Run',
     language: 'bash',
-    code: `# Fork this repository on GitHub, then clone your fork
-git clone https://github.com/<your-user>/<your-plugin-docs>.git
-cd <your-plugin-docs>
+    filename: 'terminal',
+    code: `# Fork or use this repository as a template, then clone
+git clone https://github.com/<your-user>/<your-docs-hub>.git
+cd <your-docs-hub>
 
 npm install
 npm run dev`,
   },
   {
-    label: '2. Configure Site',
+    label: '2. Single or Hub',
     language: 'ts',
-    code: `// src/config/site.config.ts
+    filename: 'src/config/site.config.ts',
+    code: `// Keep 1 manual for a single plugin, or add many for a studio Hub
 export const siteConfig = {
-  site: {
-    name: 'My Unreal Plugin',
-    tagline: 'Procedural Lighting & Shader Pipeline for UE 5.5',
-  },
+  site: { name: 'My Studio Docs', badge: 'UE 5.5 Hub' },
   theme: { defaultMode: 'dark', accent: 'amber' },
-  features: { smoothScroll: true, particles: true, search: true },
+  manuals: [
+    { id: 'lighting', name: 'LumenForge GI', accent: 'cobalt', entryHref: '/docs/lighting' },
+    { id: 'foliage', name: 'FoliageGraph', accent: 'emerald', entryHref: '/docs/foliage' },
+  ],
 };`,
   },
   {
-    label: '3. Author MDX Docs',
-    language: 'mdx',
-    code: `---
-title: Quickstart
-description: Install and configure the plugin in Unreal Engine 5.
-section: getting-started
-order: 1
-engineVersions: ['UE 5.4', 'UE 5.5']
----
-import ImageCompare from '@components/media/ImageCompare';
-
-<ImageCompare
-  client:visible
-  beforeSrc="/media/before.jpg"
-  afterSrc="/media/after.jpg"
-  beforeLabel="Default"
-  afterLabel="Plugin Pass"
-/>`,
+    label: '3. Unreal C++ / MDX',
+    language: 'cpp',
+    filename: 'MyPluginSubsystem.h',
+    code: `UCLASS()
+class MYPLUGIN_API UMyPluginSubsystem : public UWorldSubsystem
+{
+    GENERATED_BODY()
+public:
+    UFUNCTION(BlueprintCallable, Category = "MyPlugin")
+    void ApplyVolumetricPreset(FName PresetName, float BlendTime = 0.35f);
+};`,
   },
 ];
 
 const modules = [
   {
-    eyebrow: 'Architecture',
-    title: 'Zero Hardcoding, Zero Lock-In',
+    eyebrow: 'Single or Hub Mode',
+    title: 'One Repo, One or Many Manuals',
     description:
-      'Drive branding, navigation, sidebar sections, engine badges, and feature toggles from a single typed site.config.ts file. Delete or replace any page freely.',
-    href: '/docs/configuration',
+      'Run a focused single-plugin manual or a full studio Documentation Hub with filterable /hub catalog, scoped sidebars, and per-manual accent colors.',
+    href: '/hub',
   },
   {
-    eyebrow: 'Motion & Scroll',
-    title: 'Motion + GSAP ScrollTrigger + Lenis',
+    eyebrow: 'UE Documentation Suite',
+    title: 'Blueprints, Hotspots, CVars & Benchmarks',
     description:
-      'Combine declarative viewport reveals, scrubbed GSAP scroll choreography, and optional Lenis smooth scrolling — all automatically honoring prefers-reduced-motion.',
-    href: '/docs/components/motion-and-particles',
+      'Drop in visual BlueprintNode cards, clickable ImageHotspots, multi-pass RenderPassViewer, animated GPU PerfCharts, searchable CVarTables, and FileTrees.',
+    href: '/docs/components/ue-interactive-blocks',
   },
   {
-    eyebrow: 'Ambient FX',
-    title: 'High-DPI Canvas Particle Engine',
+    eyebrow: 'IDE Code Formatting',
+    title: 'Shiki One Dark Pro + Filename Chrome',
     description:
-      'Zero-dependency Canvas 2D particles with embers, dust, constellation, and node presets. Auto-pauses off-screen and inherits your active CSS accent token.',
-    href: '/docs/components/motion-and-particles',
-  },
-  {
-    eyebrow: 'Media Showcase',
-    title: 'Lightbox, Video Facade & Before/After',
-    description:
-      'Showcase high-res editor screenshots with fullscreen zoom, interactive Before/After render comparisons, auto-pausing MP4 loops, and privacy-first YouTube embeds.',
-    href: '/docs/components/media-showcase',
-  },
-  {
-    eyebrow: 'Game-Dev Docs',
-    title: 'C++, Blueprint & UPROPERTY Blocks',
-    description:
-      'Dual-theme Shiki syntax highlighting with one-click copy, multi-workflow code tabs, structured API property tables, callouts, and engine compatibility strips.',
+      'Automatic language badges, filename toolbars, line numbers, highlighted line ranges, diff blocks, and one-click Copy — tuned for C++, HLSL, INI, and C#.',
     href: '/docs/components/gamedev-blocks',
   },
   {
-    eyebrow: 'Deployment',
-    title: 'GitHub Pages & Offline Search',
+    eyebrow: 'Media Showcase',
+    title: 'Before/After, Lightbox & Privacy Video',
     description:
-      'Pre-wired GitHub Actions workflow auto-detects repository subpaths, builds static HTML, generates a Pagefind full-text index, and deploys securely with zero external keys.',
+      'Interactive Before/After render sliders, fullscreen Lightbox zoom, multi-image galleries, auto-pausing MP4 viewport loops, and click-to-load YouTube facades.',
+    href: '/docs/components/media-showcase',
+  },
+  {
+    eyebrow: 'Motion & Ambient FX',
+    title: 'Motion, GSAP ScrollTrigger, Lenis & Particles',
+    description:
+      'Declarative scroll reveals, scrubbed depth choreography, smooth scrolling, and zero-dependency High-DPI Canvas particles — all honoring prefers-reduced-motion.',
+    href: '/docs/components/motion-and-particles',
+  },
+  {
+    eyebrow: 'AI & CI Ready',
+    title: 'AGENTS.md + Auto GitHub Pages Deploy',
+    description:
+      'Ships with AGENTS.md so any AI coding assistant follows the kit standards, plus GitHub Actions CI that indexes Pagefind search and deploys automatically.',
     href: '/docs/guides/github-pages',
   },
 ];
@@ -116,28 +111,32 @@ const modules = [
     <div class="container hero-inner">
       <Reveal client:load direction="up" distance={18} duration={0.55}>
         <p class="hero-kicker mono">
-          {siteConfig.engine.name} · Unity · Game-Dev Documentation Kit
+          {siteConfig.engine.name} · Unity · Single Plugin or Multi-Plugin Hub
         </p>
         <h1 class="hero-title">
-          A modular foundation for plugin documentation &amp; technical showcases.
+          Build studio-grade documentation &amp; showcases for game-dev plugins.
         </h1>
         <p class="hero-subtitle">
-          Fork this repository to ship fast, animated, static documentation sites on GitHub Pages.
-          Engineered with Astro, TypeScript, MDX, Motion, GSAP ScrollTrigger, Lenis, Canvas
-          particles, media lightboxes, and offline Pagefind search — with zero hardcoded constraints.
+          A modular, fork-ready static kit engineered for GitHub Pages. Pair Inter typography and
+          IDE-grade C++/HLSL formatting with Before/After render sliders, Blueprint nodes,
+          annotated viewport hotspots, GPU benchmarks, Canvas particles, and offline Pagefind
+          search — with zero hardcoded lock-in.
         </p>
 
         <div class="hero-actions">
-          <a href={withBase('/docs/getting-started')} class="btn btn-primary">
-            Read the Documentation
+          <a href={withBase('/hub')} class="btn btn-primary">
+            Explore Multi-Plugin Hub
           </a>
-          <a href={withBase('/docs/components/media-showcase')} class="btn btn-secondary">
-            Explore Kit Components
+          <a href={withBase('/docs/components/ue-interactive-blocks')} class="btn btn-secondary">
+            UE Interactive Blocks
+          </a>
+          <a href={withBase('/docs/getting-started')} class="btn btn-secondary">
+            Read the Guide
           </a>
         </div>
 
         <div style="margin-top:2rem;">
-          <EngineCompat extras={['GitHub Pages Ready', 'MIT License']} />
+          <EngineCompat extras={['AGENTS.md Included', 'GitHub Pages Ready', 'MIT License']} />
         </div>
       </Reveal>
     </div>
@@ -148,12 +147,12 @@ const modules = [
     <div class="container">
       <Reveal client:visible direction="up" distance={20}>
         <div class="section-head">
-          <span class="mono section-eyebrow">Interactive Media Kit</span>
-          <h2 class="section-title">Show, don&rsquo;t just document.</h2>
+          <span class="mono section-eyebrow">Interactive Visual Documentation</span>
+          <h2 class="section-title">Show shaders, passes, and workflows live.</h2>
           <p class="section-lead">
-            Drag the handle or use arrow keys to compare two rendering passes. Every media component
-            — Before/After sliders, screenshot lightboxes, galleries, and video showcases — drops
-            directly into Markdown/MDX pages.
+            Drag the handle or use arrow keys to compare rendering passes. Combine Before/After
+            sliders with annotated viewport hotspots, multi-pass buffer switchers, Blueprint node
+            cards, and GPU performance benchmarks directly inside MDX.
           </p>
         </div>
       </Reveal>
@@ -180,11 +179,10 @@ const modules = [
       <Reveal client:visible direction="up" distance={20}>
         <div class="section-head">
           <span class="mono section-eyebrow">Modular Architecture</span>
-          <h2 class="section-title">Everything you need in the box. Nothing forced on you.</h2>
+          <h2 class="section-title">Everything a plugin studio needs. Nothing forced on you.</h2>
           <p class="section-lead">
-            Every system is isolated in its own module and controlled through design tokens and
-            configuration flags. Keep what serves your plugin and remove the rest without breaking
-            the build.
+            Every system lives in an isolated module governed by design tokens and configuration
+            flags. Use one manual or twenty, keep the blocks your plugin needs, and delete the rest.
           </p>
         </div>
       </Reveal>
@@ -206,17 +204,77 @@ const modules = [
     </div>
   </section>
 
+  <!-- Multi-Manual Hub Strip -->
+  {
+    siteConfig.manuals.length > 1 && (
+      <section class="hub-preview-section">
+        <div class="container">
+          <Reveal client:visible direction="up" distance={18}>
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1.25rem;margin-bottom:2rem;">
+              <div class="section-head" style="margin-bottom:0;">
+                <span class="mono section-eyebrow">Multi-Plugin Hub Built In</span>
+                <h2 class="section-title">Host one manual — or your entire plugin catalog.</h2>
+              </div>
+              <a href={withBase('/hub')} class="btn btn-secondary">
+                Open Full Hub Directory →
+              </a>
+            </div>
+          </Reveal>
+
+          <div class="hub-grid">
+            {siteConfig.manuals.map((manual, idx) => (
+              <Reveal client:visible direction="up" delay={idx * 0.06} distance={16}>
+                <article class="surface-card hub-card" data-interactive="true" style="height:100%;">
+                  {manual.coverImage && (
+                    <a href={withBase(manual.entryHref)} class="hub-card-media">
+                      <img
+                        src={withBase(manual.coverImage)}
+                        alt={manual.name}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <span class="hub-card-category">{manual.category}</span>
+                    </a>
+                  )}
+                  <div class="hub-card-body">
+                    <div class="hub-card-meta">
+                      <span class="compat-tag" data-tone="accent">
+                        v{manual.version}
+                      </span>
+                      {manual.accent && <span class="compat-tag">accent: {manual.accent}</span>}
+                    </div>
+                    <h3 class="hub-card-title">
+                      <a href={withBase(manual.entryHref)}>{manual.name}</a>
+                    </h3>
+                    <p class="hub-card-desc">{manual.tagline}</p>
+                    <a
+                      href={withBase(manual.entryHref)}
+                      class="mono"
+                      style="margin-top:auto;font-size:0.78rem;color:var(--accent);"
+                    >
+                      Open Manual →
+                    </a>
+                  </div>
+                </article>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
   <!-- Fork-to-Deploy Workflow -->
   <section class="workflow-section">
     <div class="container">
       <div class="workflow-grid">
         <Reveal client:visible direction="up" distance={20}>
-          <span class="mono section-eyebrow">Fork-Ready Workflow</span>
+          <span class="mono section-eyebrow">Fork-Ready &amp; AI-Standardized</span>
           <h2 class="section-title">From fork to live GitHub Pages in minutes.</h2>
           <p class="section-lead" style="margin-top:0.85rem;">
-            Push to <code>main</code> and the included GitHub Actions pipeline automatically derives
-            your repository base path, compiles static pages, indexes all docs with Pagefind, and
-            publishes via official GitHub Pages deployment actions.
+            Includes <code>AGENTS.md</code> so AI assistants immediately understand the design
+            system, components, and GitHub Pages rules. Push to <code>main</code> and GitHub
+            Actions builds static pages, indexes Pagefind, and deploys automatically.
           </p>
           <div style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-top:1.75rem;">
             <a href={withBase('/docs/guides/github-pages')} class="btn btn-primary">
@@ -260,7 +318,7 @@ const modules = [
   }
 
   .hero-kicker {
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     color: var(--accent);
@@ -269,16 +327,17 @@ const modules = [
 
   .hero-title {
     font-size: var(--text-hero);
-    letter-spacing: -0.032em;
-    line-height: 1.06;
+    font-weight: 700;
+    letter-spacing: -0.036em;
+    line-height: 1.07;
     max-width: 19ch;
   }
 
   .hero-subtitle {
-    margin-top: 1.4rem;
-    font-size: clamp(1.02rem, 1.4vw, 1.18rem);
+    margin-top: 1.35rem;
+    font-size: clamp(1rem, 1.35vw, 1.14rem);
     color: var(--text-secondary);
-    max-width: 60ch;
+    max-width: 62ch;
     line-height: 1.68;
   }
 
@@ -286,19 +345,24 @@ const modules = [
     margin-top: 2rem;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.85rem;
+    gap: 0.75rem;
   }
 
   .showcase-section,
   .modules-section,
+  .hub-preview-section,
   .workflow-section {
-    padding: clamp(3.5rem, 7vw, 5.5rem) 0;
+    padding: clamp(3.5rem, 7vw, 5.25rem) 0;
   }
 
   .modules-section {
     border-top: 1px solid var(--border-subtle);
     border-bottom: 1px solid var(--border-subtle);
     background: var(--bg-inset);
+  }
+
+  .hub-preview-section {
+    border-bottom: 1px solid var(--border-subtle);
   }
 
   .section-head {
@@ -308,16 +372,16 @@ const modules = [
 
   .section-eyebrow {
     display: block;
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     text-transform: uppercase;
     letter-spacing: 0.09em;
     color: var(--accent);
-    margin-bottom: 0.65rem;
+    margin-bottom: 0.6rem;
   }
 
   .section-title {
     font-size: var(--text-3xl);
-    letter-spacing: -0.028em;
+    letter-spacing: -0.03em;
   }
 
   .section-lead {
@@ -333,11 +397,13 @@ const modules = [
     gap: 1.25rem;
   }
 
-  .modules-grid > :global(div) {
+  .modules-grid > :global(div),
+  .hub-grid > :global(div) {
     display: flex;
   }
 
-  .modules-grid :global(.surface-card) {
+  .modules-grid :global(.surface-card),
+  .hub-grid :global(.hub-card) {
     width: 100%;
   }
 

@@ -1,0 +1,148 @@
+# AGENTS.md — AI Assistant Guide for `ue-manual-template`
+
+> **Purpose:** This file standardizes how AI coding assistants (Antigravity, Claude, Codex, Cursor, Copilot, etc.) build and maintain documentation sites forked from **UE Manual Template**. Read this file before modifying layouts, styles, configuration, or writing new documentation pages.
+
+---
+
+## 1. Mission & Design Philosophy
+
+This repository is a **fork-ready, zero-lock-in static documentation and product showcase kit** for **Unreal Engine, Unity, Godot, and game-dev plugins**, deployed to **GitHub Pages**.
+
+It supports two first-class modes from the exact same codebase:
+1. **Single-Plugin Manual Mode:** Keep **1 entry** in `siteConfig.manuals` (`src/config/site.config.ts`). The sidebar manual switcher stays hidden automatically.
+2. **Multi-Plugin Documentation Hub Mode:** Add **2+ entries** in `siteConfig.manuals`. The site automatically enables the filterable `/hub` catalog, scoped sidebars per manual, Prev/Next pagination per manual, and optional per-manual accent colors (`amber`, `cobalt`, `emerald`, `crimson`, `custom`).
+
+### Non-Negotiable Principles
+- **No Hardcoding:** Never hardcode plugin names, repo URLs, engine versions, or navigation items inside layouts or components. Always read from `src/config/site.config.ts` or frontmatter.
+- **No Utility-Framework Lock-In:** This project uses **layered Vanilla CSS** (`@layer reset, tokens, base, layout, components, prose, utilities;`) with semantic CSS Custom Properties in `src/styles/tokens.css`. **Do NOT install Tailwind CSS** unless the user explicitly asks for it.
+- **Studio-Grade Restraint:**
+  - Typography is **Inter** (Display, UI, Body with OpenType features `cv02`, `cv03`, `cv04`, `cv11`) + **JetBrains Mono** (code & technical labels).
+  - Avoid visual clichés: no purple-on-dark neon gradients, no pulsing "new" pill badges above hero headlines, no gradient text fills on keywords, no distracting grid/mesh wallpaper backgrounds, and no excessive card nesting.
+  - Every new UI block MUST look legible and high-contrast in **both** `[data-theme="dark"]` and `[data-theme="light"]`.
+  - Every animation, smooth scroll, or particle effect MUST respect `prefers-reduced-motion`.
+- **GitHub Pages Subpath Safety:** Every internal route (`href`) and static asset (`public/media/...`) MUST pass through `withBase()` from `src/utils/url.ts`. Never assume the site is hosted at `/`; forks are commonly hosted at `https://<user>.github.io/<repo-name>/`.
+
+---
+
+## 2. Repository Map
+
+```text
+├── AGENTS.md                        # You are here — AI architecture & standards contract
+├── astro.config.mjs                 # Auto GitHub Pages site/base + Shiki IDE code transformer
+├── src/
+│   ├── config/site.config.ts        # Single source of truth: branding, manuals[], nav, features
+│   ├── content.config.ts            # Zod schemas for `docs` and `changelog` collections
+│   ├── utils/
+│   │   ├── url.ts                   # `withBase()`, `stripBase()`, `isActivePath()`
+│   │   └── docs.ts                  # Manual-scoped sidebar builder & prev/next pagination
+│   ├── layouts/
+│   │   ├── BaseLayout.astro         # HTML shell, Inter/JetBrains fonts, theme boot, IDE code chrome
+│   │   └── DocsLayout.astro         # 3-column docs shell (Manual Switcher, Sidebar, Prose, ToC)
+│   ├── pages/
+│   │   ├── index.astro              # Modular landing showcase (freely editable/removable)
+│   │   ├── hub.astro                # Multi-plugin Documentation Hub directory
+│   │   ├── docs/index.astro         # Auto-discovered docs overview
+│   │   ├── docs/[...slug].astro     # Static dynamic route for all MDX docs
+│   │   ├── changelog.astro          # Version history page
+│   │   ├── search-index.json.ts     # Dev-mode fallback index for SearchModal
+│   │   └── 404.astro                # Static 404 page for GitHub Pages
+│   ├── content/
+│   │   ├── docs/**/*.{md,mdx}       # Documentation pages (auto-routed & Pagefind-indexed)
+│   │   └── changelog/**/*.{md,mdx}  # Release notes
+│   ├── styles/
+│   │   ├── index.css                # Strict CSS cascade layer order
+│   │   ├── tokens.css               # All colors, dark/light surfaces, accent presets, typography
+│   │   ├── reset.css / base.css     # Reset, reduced-motion safety, Inter typography, focus rings
+│   │   ├── layout.css               # Header, 3-column docs grid, sidebar, manual switcher, footer
+│   │   ├── components.css           # All interactive kit components & Hub styles
+│   │   └── prose.css                # Markdown typography & IDE Shiki code window styling
+│   └── components/                  # See Component Inventory below
+├── public/
+│   ├── media/                       # Screenshots, posters, local .mp4/.webm viewport loops
+│   ├── favicon.svg
+│   └── .nojekyll                    # Required so GitHub Pages serves `_astro/` assets
+└── .github/workflows/
+    ├── deploy.yml                   # Auto build + Pagefind indexing + GitHub Pages deploy
+    └── ci.yml                       # PR typecheck & build verification
+```
+
+---
+
+## 3. Built-In Component Inventory (Prefer These Before Building Custom Ones)
+
+Always hydrate React islands (`.tsx`) with `client:visible` (below the fold) or `client:load` / `client:idle` (above the fold). Astro components (`.astro`) require no client directive and ship zero JS.
+
+### Visual Media & Showcase (`src/components/media/`)
+| Component | Type | Best Use Case |
+| --- | --- | --- |
+| `ScreenshotFrame` | React | Framed editor/viewport screenshot with click-to-zoom fullscreen Lightbox (`chrome="editor" \| "clean"`) |
+| `ImageCompare` | React | Interactive Before/After drag & keyboard slider (Clay vs Lit, Default vs Plugin Shader, LOD0 vs LOD3) |
+| `RenderPassViewer` | React | Multi-tab viewport pass switcher (3+ render buffers, lighting modes, or states) + Lightbox |
+| `ImageHotspots` | React | Annotated editor screenshot with numbered clickable hotspot pins (`x%`, `y%`, `title`, `description`) |
+| `VideoShowcase` | React | Local auto-pausing `.mp4`/`.webm` (`ambientLoop={true}` for GIF replacement) OR privacy-first YouTube/Vimeo click facade |
+| `MediaGallery` | React | Responsive multi-image grid with keyboard-navigable multi-slide Lightbox |
+
+### Unreal Engine / Game-Dev Documentation Blocks (`src/components/docs/`)
+| Component | Type | Best Use Case |
+| --- | --- | --- |
+| `BlueprintNode` | Astro | Authentic Unreal Blueprint node diagram (`kind`: `function \| pure \| event \| macro \| latent`, color-coded pins, optional `cppSignature`) |
+| `PerfChart` | React | Animated GPU/CPU/VRAM/Draw-Call benchmark bar chart comparing Baseline vs Plugin with `%` deltas |
+| `CVarTable` | React | Searchable, category-filterable Console Variable (`r.MyPlugin.*`) table with one-click copy command |
+| `CodeTabs` | React | Multi-workflow IDE code switcher (Unreal C++ / Blueprint Flow / `DefaultEngine.ini` / HLSL / Unity C#) with syntax highlighting & Copy |
+| `ParamTable` | Astro | Structured `UPROPERTY`, Blueprint Pin, or API parameter table (`name`, `type`, `default`, `required`, `description`) |
+| `FileTree` | Astro | IDE-style `.uplugin` / module folder structure with badges (`Runtime`, `Editor`, `HLSL`) and highlighted rows |
+| `ShortcutBar` | Astro | Editor hotkey / shortcut cheat-sheet grid |
+| `Accordion` | React | Motion-animated collapsible Troubleshooting, Packaging Error, and Migration FAQ panels |
+| `EngineCompat` | Astro | Engine version & platform badge strip (`UE 5.3–5.5`, `Win64`, `Linux`, `macOS`) |
+| `Callout` | Astro | Semantic callout box (`variant`: `note \| tip \| warning \| danger \| engine`) |
+| `Steps` + `StepItem` | Astro | Numbered installation / setup guides |
+| `FeatureCard` | Astro | Clean modular link or capability card |
+
+### Motion, Scroll & Ambient FX (`src/components/motion/`, `src/components/fx/`)
+| Component | Type | Best Use Case |
+| --- | --- | --- |
+| `Reveal` | React | Viewport entrance reveal powered by Motion (`direction`, `distance`, `delay`, `duration`) |
+| `ScrollChoreography` | React | Scrubbed GSAP ScrollTrigger effects (`effect`: `scale-in \| parallax \| lift`) |
+| `ParticleField` | React | Zero-dependency High-DPI Canvas 2D particles (`preset`: `embers \| dust \| constellation \| nodes`) |
+
+---
+
+## 4. IDE Code Block Formatting Conventions
+
+All Markdown/MDX fenced code blocks use **Shiki** (`one-dark-pro` in dark mode, `one-light` in light mode) with our built-in IDE transformer in `astro.config.mjs`:
+
+- **Add a filename header:** `` ```cpp title="Source/MyPlugin/Public/MySubsystem.h" ``
+- **Highlight specific lines:** `` ```cpp title="MyActor.cpp" {3,7-9} ``
+- **Show diff additions/removals:** Use `` ```diff `` or add `// [!code ++]` / `// [!code --]` inline comments.
+- **Line numbers:** Enabled automatically on multi-line code blocks (`>= 3` lines); pass `no-numbers` in fence metadata to hide them on ASCII diagrams or shell snippets.
+
+---
+
+## 5. How to Build a User's Plugin Site on Top of This Template
+
+When a user forks this repo and asks you to build documentation for their plugin(s):
+
+1. **Update `src/config/site.config.ts` first:**
+   - Set `site.name`, `site.tagline`, `site.description`, `site.lang` (e.g. `'pt-BR'` or `'en'`).
+   - Update `engine` (`name`, `versions`, `platforms`, `repositoryUrl`, `editDocsBaseUrl`).
+   - Configure `manuals[]`:
+     - **Single plugin:** Replace the 3 sample entries with 1 entry for the user's plugin (`id: 'main'`).
+     - **Multi-plugin Hub:** Add one entry per plugin, each with its own `id`, `category`, `version`, `engineVersions`, `entryHref`, and optional `accent`.
+   - Adjust `theme.accent` (`amber`, `cobalt`, `emerald`, `crimson`, or `custom` in `src/styles/tokens.css`).
+2. **Clean out starter sample docs:**
+   - Replace/remove starter pages under `src/content/docs/` (`samples/*`, `components/*`, etc.) once the user's real docs are authored.
+   - Replace demo captures in `public/media/` with the user's real screenshots/videos.
+3. **Author rich MDX documentation:**
+   - Every doc needs valid frontmatter matching `src/content.config.ts` (`title`, `description`, `manual`, `section`, `order`).
+   - Pick the right visual components for the plugin domain:
+     - **Rendering / Shaders / Lighting:** `ImageCompare`, `RenderPassViewer`, `PerfChart`, `CVarTable`, HLSL code blocks.
+     - **World Building / Foliage / Procedural:** `ImageHotspots`, `BlueprintNode`, `ShortcutBar`, `VideoShowcase` (`ambientLoop={true}`).
+     - **C++ Systems / Networking / AI:** `CodeTabs`, `ParamTable`, `FileTree`, `BlueprintNode`, `Callout`, `Accordion`.
+4. **Customize `src/pages/index.astro`:**
+   - Keep the modular section rhythm (Hero -> Visual Showcase -> Capabilities/Hub -> Quickstart), adapting copy and visuals to the user's plugin/studio.
+5. **Always Verify Before Finishing:**
+   ```bash
+   npm run check   # Must pass with 0 errors
+   npm run build   # Builds static HTML + Pagefind search index in dist/
+   ```
+   Also verify no internal link or image path bypasses `withBase()` when deploying to a GitHub Pages subpath.

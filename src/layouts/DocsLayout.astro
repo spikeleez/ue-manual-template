@@ -2,7 +2,12 @@
 import type { MarkdownHeading } from 'astro';
 import BaseLayout from './BaseLayout.astro';
 import { siteConfig } from '@config/site.config';
-import { getDocsNavigation, getPrevNextDocs, type DocEntry } from '@utils/docs';
+import {
+  getDocsNavigation,
+  getManualConfig,
+  getPrevNextDocs,
+  type DocEntry,
+} from '@utils/docs';
 import { isActivePath, withBase } from '@utils/url';
 
 interface Props {
@@ -11,11 +16,13 @@ interface Props {
 }
 
 const { doc, headings } = Astro.props;
-const { groups } = await getDocsNavigation();
+const activeManual = getManualConfig(doc.data.manual);
+const { groups } = await getDocsNavigation(activeManual?.id);
 const { prev, next } = siteConfig.features.prevNext
-  ? await getPrevNextDocs(doc.id)
+  ? await getPrevNextDocs(doc.id, activeManual?.id)
   : { prev: null, next: null };
 
+const hasMultipleManuals = siteConfig.manuals.length > 1;
 const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 const showToc = siteConfig.features.toc && !doc.data.hideToc && tocHeadings.length > 0;
 const currentPath = Astro.url.pathname;
@@ -27,7 +34,12 @@ const editUrl = siteConfig.engine.editDocsBaseUrl
   : undefined;
 ---
 
-<BaseLayout title={doc.data.title} description={doc.data.description} showMobileDocsToggle={true}>
+<BaseLayout
+  title={doc.data.title}
+  description={doc.data.description}
+  accent={activeManual?.accent || siteConfig.theme.accent}
+  showMobileDocsToggle={true}
+>
   {
     siteConfig.features.scrollProgress && (
       <div class="reading-progress" aria-hidden="true">
@@ -38,6 +50,33 @@ const editUrl = siteConfig.engine.editDocsBaseUrl
 
   <div class="docs-shell" data-has-toc={String(showToc)}>
     <aside id="docs-sidebar" class="docs-sidebar" aria-label="Documentation sections">
+      {
+        hasMultipleManuals && activeManual && (
+          <div class="manual-switcher">
+            <label for="manual-select" class="manual-switcher-label">
+              Active Manual
+            </label>
+            <select
+              id="manual-select"
+              class="manual-switcher-select"
+              aria-label="Switch active documentation manual"
+            >
+              {siteConfig.manuals.map((manual) => (
+                <option
+                  value={withBase(manual.entryHref)}
+                  selected={manual.id === activeManual.id}
+                >
+                  {manual.name} (v{manual.version})
+                </option>
+              ))}
+            </select>
+            <a href={withBase('/hub')} class="manual-hub-link">
+              All Manuals in Hub →
+            </a>
+          </div>
+        )
+      }
+
       <nav>
         {
           groups.map((group) => (
@@ -164,6 +203,14 @@ const editUrl = siteConfig.engine.editDocsBaseUrl
   </div>
 
   <script>
+    // Multi-manual switcher
+    const manualSelect = document.getElementById('manual-select') as HTMLSelectElement | null;
+    manualSelect?.addEventListener('change', () => {
+      if (manualSelect.value) {
+        window.location.href = manualSelect.value;
+      }
+    });
+
     // Reading progress bar
     const progressBar = document.getElementById('reading-progress-bar');
     if (progressBar) {

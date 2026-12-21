@@ -4,6 +4,8 @@
     color: var(--text-primary);
     font-family: var(--font-sans);
     font-size: var(--text-base);
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    font-optical-sizing: auto;
     overflow-x: clip;
   }
 
@@ -41,8 +43,8 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    font-weight: 650;
-    letter-spacing: -0.025em;
+    font-weight: 680;
+    letter-spacing: -0.028em;
     line-height: 1.15;
     color: var(--text-primary);
   }
@@ -52,6 +54,7 @@
   samp,
   pre {
     font-family: var(--font-mono);
+    font-variant-ligatures: contextual;
   }
 
   ::selection {
