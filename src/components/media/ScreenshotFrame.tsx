@@ -18,6 +18,8 @@ export interface ScreenshotFrameProps {
   chrome?: 'editor' | 'clean';
   /** Allow click-to-inspect in the fullscreen Lightbox */
   lightbox?: boolean;
+  /** Turn towards the pointer in 3D */
+  tilt?: boolean;
   /** Set on above-the-fold images */
   priority?: boolean;
 }
@@ -30,6 +32,7 @@ export default function ScreenshotFrame({
   meta,
   chrome = 'editor',
   lightbox = true,
+  tilt = true,
   priority = false,
 }: ScreenshotFrameProps) {
   const [open, setOpen] = useState(false);
@@ -45,7 +48,7 @@ export default function ScreenshotFrame({
   );
 
   return (
-    <figure className="frame kit-block">
+    <figure className="frame kit-block" data-tilt={tilt ? '' : undefined}>
       {chrome === 'editor' && (
         <div className="frame-head">
           <WindowDots />

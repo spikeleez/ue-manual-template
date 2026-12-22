@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
+import { useMotionOff } from '@components/ui/useMotionOff';
 
 export interface RevealProps {
   children: ReactNode;
@@ -21,7 +22,7 @@ const OFFSETS: Record<NonNullable<RevealProps['direction']>, { x: number; y: num
 
 /**
  * Declarative viewport-triggered entrance animation powered by Motion.
- * Content shows instantly with `prefers-reduced-motion` and without JavaScript
+ * Content shows instantly when motion is off and without JavaScript
  * (the `[data-reveal]` rule in BaseLayout).
  */
 export default function Reveal({
@@ -33,7 +34,7 @@ export default function Reveal({
   once = true,
   className,
 }: RevealProps) {
-  const prefersReduced = useReducedMotion();
+  const prefersReduced = useMotionOff();
   const offset = OFFSETS[direction];
 
   return (

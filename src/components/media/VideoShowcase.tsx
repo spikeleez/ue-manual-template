@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
+import { getMotionLevel } from '@utils/motion';
 import { withBase } from '@utils/url';
 import WindowDots from '@components/ui/WindowDots';
 
@@ -49,7 +50,7 @@ export default function VideoShowcase({
     const video = videoRef.current;
     if (!video || !resolvedSrc) return;
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotion = getMotionLevel() === 'off';
     // React does not serialize `muted`, and browsers block unmuted autoplay
     if (ambientLoop) video.muted = true;
     userPaused.current = reducedMotion;

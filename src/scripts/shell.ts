@@ -3,9 +3,14 @@
  * Plain DOM on purpose: it runs on every page and must stay tiny.
  */
 
+import { getMotionLevel, onMotionChange } from '@utils/motion';
+import { withTransition } from './transition';
+import './motion';
+
 const root = document.documentElement;
 const THEME_KEY = 'ue-kit-theme';
 const ACCENT_KEY = 'ue-kit-accent';
+const MOTION_KEY = 'ue-kit-motion';
 
 function read(key: string): string | null {
   try {
@@ -38,6 +43,9 @@ function syncAppearance() {
   const accent = read(ACCENT_KEY) ?? 'auto';
   document.querySelectorAll<HTMLElement>('[data-set-accent]').forEach((btn) => {
     btn.setAttribute('aria-pressed', String(btn.dataset.setAccent === accent));
+  });
+  document.querySelectorAll<HTMLElement>('[data-set-motion]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.setMotion === root.dataset.motion));
   });
 }
 
@@ -83,18 +91,30 @@ document.addEventListener('click', (event) => {
   });
 
   const el = target.closest<HTMLElement>(
-    '[data-set-theme],[data-set-accent],[data-open-search],[data-open-dialog],[data-close-dialog],[data-copy-code],[data-copy-source],[data-dismiss-announcement],dialog a[href^="#"]'
+    '[data-set-theme],[data-set-accent],[data-set-motion],[data-open-search],[data-open-dialog],[data-close-dialog],[data-copy-code],[data-copy-source],[data-dismiss-announcement],dialog a[href^="#"]'
   );
   if (!el) return;
 
   if (el.dataset.setTheme) {
-    root.dataset.themeMode = el.dataset.setTheme;
-    write(THEME_KEY, el.dataset.setTheme);
-    syncAppearance();
+    const mode = el.dataset.setTheme;
+    if (mode === root.dataset.themeMode) return;
+    // The new theme opens like an iris from the button that was pressed
+    const rect = el.getBoundingClientRect();
+    root.style.setProperty('--iris-x', `${rect.left + rect.width / 2}px`);
+    root.style.setProperty('--iris-y', `${rect.top + rect.height / 2}px`);
+    write(THEME_KEY, mode);
+    withTransition('theme', () => {
+      root.dataset.themeMode = mode;
+      syncAppearance();
+    });
   } else if (el.dataset.setAccent) {
     const accent = el.dataset.setAccent;
     write(ACCENT_KEY, accent === 'auto' ? null : accent);
     root.dataset.accent = accent === 'auto' ? root.dataset.pageAccent : accent;
+    syncAppearance();
+  } else if (el.dataset.setMotion) {
+    root.dataset.motion = el.dataset.setMotion;
+    write(MOTION_KEY, el.dataset.setMotion);
     syncAppearance();
   } else if ('openSearch' in el.dataset) {
     window.dispatchEvent(new CustomEvent('ue-kit:open-search'));
@@ -166,20 +186,27 @@ document.addEventListener('keydown', (event) => {
 
 /* ---- Smooth scroll (optional) ------------------------------------------- */
 
-if (
-  root.dataset.smoothScroll === 'true' &&
-  window.matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)').matches
-) {
-  const start = async () => {
+if (root.dataset.smoothScroll === 'true' && window.matchMedia('(pointer: fine)').matches) {
+  let lenis: import('lenis').default | undefined;
+
+  const sync = async () => {
+    if (getMotionLevel() === 'off') {
+      lenis?.destroy();
+      lenis = undefined;
+      return;
+    }
+    if (lenis) return;
     const { default: Lenis } = await import('lenis');
-    new Lenis({
+    if (lenis || getMotionLevel() === 'off') return;
+    lenis = new Lenis({
       autoRaf: true,
-      lerp: 0.14,
+      lerp: 0.11,
       anchors: true,
       // Dialogs scroll natively, and the page behind them stays put
       prevent: () => document.querySelector('dialog[open]') !== null,
     });
   };
-  if ('requestIdleCallback' in window) window.requestIdleCallback(() => void start());
-  else setTimeout(() => void start(), 300);
+  onMotionChange(() => void sync());
+  if ('requestIdleCallback' in window) window.requestIdleCallback(() => void sync());
+  else setTimeout(() => void sync(), 300);
 }

@@ -36,6 +36,15 @@ export const siteConfig: SiteConfig = {
     allowToggle: true,
     accent: 'amber', // 'amber' | 'cobalt' | 'emerald' | 'crimson' | 'custom'
   },
+  motion: {
+    level: 'full', // 'full' | 'subtle' | 'off'
+    allowToggle: true,
+    scrollWeight: true,
+    reveal: true,
+    tilt: true,
+    float: true,
+    pageTransitions: true,
+  },
   features: {
     smoothScroll: true,
     particles: true,
@@ -59,7 +68,7 @@ export const siteConfig: SiteConfig = {
       name: 'smoothScroll',
       type: 'boolean',
       default: 'true',
-      description: 'Enables Lenis smooth wheel scrolling. Always disabled under prefers-reduced-motion.',
+      description: 'Enables Lenis smooth wheel scrolling. Always disabled when motion is off.',
     },
     {
       name: 'particles',
@@ -111,6 +120,10 @@ export const siteConfig: SiteConfig = {
     },
   ]}
 />
+
+## Motion
+
+`motion.level` sets how strong the movement is when a reader first arrives, and each effect has its own switch. See [Motion, Scroll & Particles](/docs/components/motion-and-particles) for what each one does.
 
 ## Navigation
 

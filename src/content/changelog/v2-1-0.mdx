@@ -1,0 +1,23 @@
+---
+version: '2.1.0'
+title: 'Spatial motion'
+date: 2026-12-21
+engineVersions: ['UE 5.3', 'UE 5.4', 'UE 5.5']
+tag: 'feature'
+summary: 'The site now has weight: elements react to your scroll, cards turn in 3D, and pages fly into each other. Every part can be switched off.'
+changes:
+  - type: added
+    text: 'Weighted scroll: every block, card and heading is pushed by the scroll and springs back at its own pace, without ever overlapping its neighbours.'
+  - type: added
+    text: '3D cards that turn towards the pointer, layered depth, moving light and idle floating.'
+  - type: added
+    text: 'Page transitions that know their direction, with the clicked title flying into the next heading.'
+  - type: added
+    text: 'Animated theme switch and hub filter, scroll reveals, and spring feedback on buttons.'
+  - type: added
+    text: 'A `motion` section in `site.config.ts`, a `Spatial` component, `still` frontmatter, and a Motion setting for readers.'
+  - type: changed
+    text: 'Inter and JetBrains Mono are served by the site itself instead of Google Fonts, so pages open faster and make no third-party request.'
+  - type: changed
+    text: 'The `hairline-grid` class became `card-grid`: separate cards with room to move.'
+---

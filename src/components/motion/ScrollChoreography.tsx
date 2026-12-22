@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useMotionOff } from '@components/ui/useMotionOff';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -24,14 +25,14 @@ export default function ScrollChoreography({
   intensity = 32,
   className,
 }: ScrollChoreographyProps) {
+  const motionOff = useMotionOff();
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion) return;
+    if (motionOff) return;
 
     const ctx = gsap.context(() => {
       if (effect === 'parallax') {
@@ -86,7 +87,7 @@ export default function ScrollChoreography({
     }, containerRef);
 
     return () => ctx.revert();
-  }, [effect, intensity]);
+  }, [effect, intensity, motionOff]);
 
   return (
     <div ref={containerRef} className={className} style={{ willChange: 'transform' }}>

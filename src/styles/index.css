@@ -2,7 +2,7 @@
  * Cascade order matters: `prose` sits BELOW `components`, so generic Markdown
  * styling (tables, links, lists) never overrides a kit block placed inside MDX.
  */
-@layer reset, tokens, base, layout, prose, components, utilities;
+@layer reset, tokens, base, layout, prose, components, motion, utilities;
 
 @import './reset.css';
 @import './tokens.css';
@@ -10,6 +10,7 @@
 @import './layout.css';
 @import './prose.css';
 @import './components.css';
+@import './motion.css';
 
 @layer utilities {
   .sr-only {

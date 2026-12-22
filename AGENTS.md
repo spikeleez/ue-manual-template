@@ -14,13 +14,13 @@ It supports two first-class modes from the exact same codebase:
 
 ### Non-Negotiable Principles
 - **No Hardcoding:** Never hardcode plugin names, repo URLs, engine versions, or navigation items inside layouts or components. Always read from `src/config/site.config.ts` or frontmatter.
-- **No Utility-Framework Lock-In:** This project uses **layered Vanilla CSS** (`@layer reset, tokens, base, layout, prose, components, utilities;`) with semantic CSS Custom Properties in `src/styles/tokens.css`. **Do NOT install Tailwind CSS** unless the user explicitly asks for it.
+- **No Utility-Framework Lock-In:** This project uses **layered Vanilla CSS** (`@layer reset, tokens, base, layout, prose, components, motion, utilities;`) with semantic CSS Custom Properties in `src/styles/tokens.css`. **Do NOT install Tailwind CSS** unless the user explicitly asks for it.
 - **Studio-Grade Restraint:**
   - Typography is **Inter** for **everything in the UI, headings, labels, badges, tables, and body text** (with OpenType features `cv02`, `cv03`, `cv04`, `cv11`), and **JetBrains Mono** **exclusively for code** (`<pre>`, `<code>`, `<kbd>`, C++/HLSL signatures, file paths, and API symbols). Never apply `font-mono` / `.mono` to regular UI headings, eyebrows, or buttons.
   - Avoid visual clichés: no purple-on-dark neon gradients, no pulsing "new" pill badges above hero headlines, no gradient text fills on keywords, no distracting grid/mesh wallpaper backgrounds, and no excessive card nesting.
   - Every new UI block MUST look legible and high-contrast in **both** `[data-theme="dark"]` and `[data-theme="light"]`.
-  - Every animation, smooth scroll, or particle effect MUST respect `prefers-reduced-motion`.
-- **Workstation look:** 1px hairlines, flat surfaces, small radii, one accent. Depth comes from `--bg-*` steps; shadows are only for popovers and modals. Use the accent for state and actions, not decoration. Text in the accent color MUST use `--accent-text` (never `--accent`), and text on an accent fill MUST use `--accent-ink`.
+  - Every animation MUST stop when motion is off: `getMotionLevel()` from `src/utils/motion.ts` in scripts, `useMotionOff()` in React. Both cover `prefers-reduced-motion` and the reader's own setting.
+- **Workstation look:** 1px hairlines, flat surfaces, small radii, one accent. Depth comes from `--bg-*` steps; shadows are only for popovers, modals and cards lifted by hover. Use the accent for state and actions, not decoration. Text in the accent color MUST use `--accent-text` (never `--accent`), and text on an accent fill MUST use `--accent-ink`.
 - **Keyboard-first:** Every interactive block works with the keyboard and keeps a visible focus ring. Modals are native `<dialog>` elements opened with `showModal()`.
 - **GitHub Pages Subpath Safety:** Every internal route (`href`) and static asset (`public/media/...`) MUST pass through `withBase()` from `src/utils/url.ts`. Plain Markdown links and images (`[x](/docs/y)`) are prefixed at build time by `astro.config.mjs`; raw HTML and component code are not. Never assume the site is hosted at `/`; forks are commonly hosted at `https://<user>.github.io/<repo-name>/`.
 
@@ -33,12 +33,15 @@ It supports two first-class modes from the exact same codebase:
 ├── astro.config.mjs                 # Auto GitHub Pages site/base + Shiki IDE code transformer
 ├── src/
 │   ├── config/site.config.ts        # Single source of truth: branding, manuals[], nav, features
+│   ├── config/motion.ts             # Spatial motion tuning: weight per selector, spring physics
 │   ├── config/icons.ts              # Stroke icon paths used by the shell (`IconName`)
 │   ├── content.config.ts            # Zod schemas for `docs` and `changelog` collections
 │   ├── utils/
 │   │   ├── url.ts                   # `withBase()`, `stripBase()`, `isActivePath()`
 │   │   ├── nav.ts                   # Hub mode, rail destinations, breadcrumbs
 │   │   └── docs.ts                  # Manual-scoped sidebar builder & prev/next pagination
+│   ├── scripts/motion.ts            # Spatial motion engine: weight, reveal, tilt, float
+│   ├── scripts/transition.ts        # Same-page view transitions (theme switch, hub filter)
 │   ├── scripts/shell.ts             # Theme, accent, drawers, copy buttons, shortcuts, smooth scroll
 │   ├── layouts/
 │   │   ├── BaseLayout.astro         # HTML shell: command rail, workspace bar, mobile bar, theme boot
@@ -61,6 +64,7 @@ It supports two first-class modes from the exact same codebase:
 │   │   ├── reset.css / base.css     # Reset, reduced-motion safety, typography, focus rings
 │   │   ├── layout.css               # Rail, workspace bar, docs grid, drawers, inspector, footer
 │   │   ├── components.css           # All kit blocks, media frames, code windows, search, Hub
+│   │   ├── motion.css               # Card depth, entrances, page transitions
 │   │   └── prose.css                # Markdown typography
 │   └── components/                  # See Component Inventory below
 ├── public/
@@ -111,8 +115,16 @@ Always hydrate React islands (`.tsx`) with `client:visible` (below the fold) or 
 - Render meaningful HTML on the server, so content is searchable and readable without JavaScript.
 
 ### Motion, Scroll & Ambient FX (`src/components/motion/`, `src/components/fx/`)
+
+**Spatial motion is on everywhere by default** (`siteConfig.motion`). New cards join it with attributes: `data-tilt` (3D), `data-float` (idle hover), `data-weight="0..1"` (scroll reaction), `data-still` (opt out). New page-level blocks get a weight by adding a selector to `MOTION_TARGETS` in `src/config/motion.ts`. Rules:
+- The engine owns inline `translate`, `transform` and `opacity` on its targets. Never animate those on the same element with a CSS transition or another library; wrap it instead.
+- A `[data-tilt]` element must not use `overflow: hidden` if its children use `translateZ()` (it flattens the 3D).
+- Text stays heavy (weight 0.7 or more) and never floats inside documentation prose.
+- `PageTransitions.astro` must stay above every stylesheet in `<head>`. A `view-transition-name` must be unique on the page.
+
 | Component | Type | Best Use Case |
 | --- | --- | --- |
+| `Spatial` | Astro | Puts any content into the spatial system (`weight`, `tilt`, `float`, `still`) |
 | `Reveal` | React | Viewport entrance reveal powered by Motion (`direction`, `distance`, `delay`, `duration`) |
 | `ScrollChoreography` | React | Scrubbed GSAP ScrollTrigger effects (`effect`: `scale-in \| parallax \| lift`) |
 | `ParticleField` | React | Zero-dependency High-DPI Canvas 2D particles (`preset`: `embers \| dust \| constellation \| nodes`) |

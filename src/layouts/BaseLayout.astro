@@ -1,4 +1,7 @@
 ---
+import '@fontsource-variable/inter/opsz.css';
+import '@fontsource-variable/inter/opsz-italic.css';
+import '@fontsource-variable/jetbrains-mono';
 import '@styles/index.css';
 import {
   siteConfig,
@@ -13,6 +16,7 @@ import CommandRail from '@components/core/CommandRail.astro';
 import MobileNav from '@components/core/MobileNav.astro';
 import SearchModal from '@components/core/SearchModal';
 import SiteFooter from '@components/core/SiteFooter.astro';
+import PageTransitions from '@components/motion/PageTransitions.astro';
 import WorkspaceBar from '@components/core/WorkspaceBar.astro';
 
 interface Props {
@@ -30,6 +34,8 @@ interface Props {
   /** Manual being read (docs pages) */
   manual?: ManualProjectConfig;
   noindex?: boolean;
+  /** Keep this page free of spatial motion */
+  still?: boolean;
 }
 
 const {
@@ -43,9 +49,20 @@ const {
   cta,
   manual,
   noindex = false,
+  still = false,
 } = Astro.props;
 
-const { theme, features, site } = siteConfig;
+const { theme, features, site, motion } = siteConfig;
+const motionFeatures = still
+  ? ''
+  : [
+      motion.scrollWeight && 'weight',
+      motion.reveal && 'reveal',
+      motion.tilt && 'tilt',
+      motion.float && 'float',
+    ]
+      .filter(Boolean)
+      .join(' ');
 const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site.tagline}`;
 const origin = Astro.site ?? Astro.url.origin;
 const canonicalUrl = new URL(Astro.url.pathname, origin);
@@ -62,10 +79,14 @@ const searchScopes = siteConfig.manuals.map(({ id, name }) => ({ id, name }));
   data-copy-code-disabled={features.copyCode ? undefined : ''}
   data-keyboard-nav={String(features.keyboardNav)}
   data-smooth-scroll={String(features.smoothScroll)}
+  data-motion={motion.level}
+  data-motion-features={motionFeatures}
 >
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Before any stylesheet: it has to be listening when the page is first drawn -->
+    {motion.pageTransitions && <PageTransitions />}
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
@@ -81,12 +102,16 @@ const searchScopes = siteConfig.manuals.map(({ id, name }) => ({ id, name }));
     {ogImage && <meta property="og:image" content={new URL(withBase(ogImage), origin).href} />}
     <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..700&family=JetBrains+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
+    {
+      motion.allowToggle && (
+        <script is:inline>
+          try {
+            var level = localStorage.getItem('ue-kit-motion');
+            if (level) document.documentElement.dataset.motion = level;
+          } catch (e) {}
+        </script>
+      )
+    }
 
     <!-- Applies the saved theme and accent before first paint -->
     {

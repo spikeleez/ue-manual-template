@@ -60,6 +60,8 @@ const engines = [...new Set(manuals.flatMap((m) => m.engineVersions))].sort((a, 
 </div>
 
 <script>
+  import { withTransition } from '../../scripts/transition';
+
   document.querySelectorAll<HTMLElement>('[data-hub]').forEach((hub) => {
     const tools = hub.querySelector<HTMLElement>('[data-hub-tools]')!;
     const input = tools.querySelector('input')!;
@@ -87,19 +89,27 @@ const engines = [...new Set(manuals.flatMap((m) => m.engineVersions))].sort((a, 
       empty.hidden = visible > 0;
     };
 
+    // Cards glide to their new place. Typing filters at once: a transition per key would lag.
+    const applyAnimated = () => {
+      cards.forEach((card, idx) => (card.style.viewTransitionName = `manual-${idx}`));
+      withTransition('filter', apply, () =>
+        cards.forEach((card) => (card.style.viewTransitionName = ''))
+      );
+    };
+
     pills.forEach((pill) =>
       pill.addEventListener('click', () => {
         category = pill.dataset.filter ?? '';
-        apply();
+        applyAnimated();
       })
     );
     input.addEventListener('input', apply);
-    select?.addEventListener('change', apply);
+    select?.addEventListener('change', applyAnimated);
     hub.querySelector('[data-hub-reset]')?.addEventListener('click', () => {
       category = '';
       input.value = '';
       if (select) select.value = '';
-      apply();
+      applyAnimated();
       input.focus();
     });
 

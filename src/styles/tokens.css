@@ -53,6 +53,10 @@
     --shadow-panel: 0 2px 6px rgb(0 0 0 / 0.35);
     --shadow-popover: 0 12px 32px -6px rgb(0 0 0 / 0.55);
     --shadow-modal: 0 24px 64px -12px rgb(0 0 0 / 0.72);
+    --shadow-float: 0 30px 50px -24px rgb(0 0 0 / 0.75);
+
+    /* Light that slides over a tilted card */
+    --glare-color: rgb(255 255 255 / 0.075);
 
     /* IDE code windows */
     --code-bg: #0b0d12;
@@ -60,9 +64,9 @@
     --code-line-num: #6b7384;
 
     /* Typography */
-    --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --font-display: var(--font-sans);
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
     /* Type scale (px values at a 16px root) */
     --text-2xs: 0.6875rem; /* 11 — eyebrows, badges, meta */
@@ -98,6 +102,11 @@
     /* Motion */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    /* A spring with one soft overshoot */
+    --ease-spring: linear(
+      0, 0.026, 0.1, 0.21, 0.345, 0.49, 0.63, 0.755, 0.86, 0.94, 1, 1.036, 1.053, 1.055, 1.047,
+      1.034, 1.02, 1.009, 1.001, 0.997, 0.996, 0.998, 1
+    );
     --duration-fast: 130ms;
     --duration-base: 220ms;
     --duration-slow: 420ms;
@@ -143,6 +152,9 @@
     --shadow-panel: 0 2px 6px rgb(17 20 26 / 0.06);
     --shadow-popover: 0 12px 32px -6px rgb(17 20 26 / 0.2);
     --shadow-modal: 0 24px 64px -12px rgb(17 20 26 / 0.3);
+    --shadow-float: 0 30px 50px -26px rgb(17 20 26 / 0.34);
+    /* White light would wash out dark text, so light mode gets a soft shade instead */
+    --glare-color: rgb(17 20 26 / 0.045);
 
     --code-bg: #fafaf8;
     --code-header-bg: #f0f1ee;

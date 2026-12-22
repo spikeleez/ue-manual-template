@@ -1,0 +1,30 @@
+---
+/**
+ * Puts any content into the spatial motion system. Zero JS of its own: it only writes
+ * the data attributes read by `src/scripts/motion.ts`.
+ */
+interface Props {
+  /** Reaction to the scroll: 0 is a feather, 1 is a stone */
+  weight?: number;
+  /** Turn towards the pointer in 3D. A number sets the largest angle in degrees. */
+  tilt?: boolean | number;
+  /** Hover gently while on screen. A number sets the travel in px. */
+  float?: boolean | number;
+  /** Keep the content perfectly still */
+  still?: boolean;
+  class?: string;
+}
+
+const { weight, tilt = false, float = false, still = false, class: className } = Astro.props;
+const attr = (value: boolean | number) => (value === false ? undefined : value === true ? '' : value);
+---
+
+<div
+  class:list={['spatial', className]}
+  data-weight={still ? undefined : weight}
+  data-tilt={still ? undefined : attr(tilt)}
+  data-float={still ? undefined : attr(float)}
+  data-still={still ? '' : undefined}
+>
+  <slot />
+</div>

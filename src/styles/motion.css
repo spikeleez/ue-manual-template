@@ -1,0 +1,333 @@
+/*
+ * Spatial motion: the CSS half of `src/scripts/motion.ts`.
+ * The engine writes `translate`, `transform` and `--glare*`; everything here is depth,
+ * light, entrances and page transitions.
+ */
+@layer motion {
+  /* ---- Depth: layers of a tilting card float above its surface ------------ */
+  [data-tilt] {
+    position: relative;
+    transform-style: preserve-3d;
+  }
+
+  /* Light that follows the pointer over a tilted card */
+  [data-tilt]:not([data-tilt-plain])::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: var(--glare, 0);
+    background: radial-gradient(
+      420px circle at var(--glare-x, 50%) var(--glare-y, 50%),
+      var(--glare-color),
+      transparent 70%
+    );
+  }
+
+  :root:not([data-motion='off']) {
+    .feature-card .eyebrow {
+      transform: translateZ(34px);
+    }
+    .feature-card h3 {
+      transform: translateZ(24px);
+    }
+    .feature-card p {
+      transform: translateZ(12px);
+    }
+    .manual-body > p,
+    .manual-meta {
+      transform: translateZ(14px);
+    }
+    .manual-body > header {
+      transform: translateZ(26px);
+    }
+  }
+
+  /* ---- Hover and press ----------------------------------------------------- */
+  :is(.feature-card, .manual-card, .doc-pager a) {
+    transition:
+      border-color var(--duration-base),
+      box-shadow var(--duration-slow) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    :is(a.feature-card, .manual-card, .doc-pager a):hover {
+      box-shadow: var(--shadow-float);
+    }
+
+    :root:not([data-motion='off']) {
+      .btn:hover {
+        translate: 0 -2px;
+      }
+      .rail-btn:hover > svg {
+        scale: 1.16;
+      }
+      .docs-nav a:hover > span,
+      .toc a:hover {
+        translate: 3px 0;
+      }
+      .shortcuts li:hover {
+        translate: 0 -3px;
+      }
+    }
+  }
+
+  .btn {
+    transition:
+      background-color var(--duration-fast),
+      border-color var(--duration-fast),
+      color var(--duration-fast),
+      translate var(--duration-slow) var(--ease-spring),
+      scale var(--duration-slow) var(--ease-spring);
+  }
+  .rail-btn > svg,
+  .docs-nav a > span,
+  .toc a,
+  .shortcuts li,
+  :is(.icon-btn, .copy-btn, .pill) {
+    transition:
+      translate var(--duration-slow) var(--ease-spring),
+      scale var(--duration-slow) var(--ease-spring);
+  }
+  :root:not([data-motion='off']) :is(.btn, .icon-btn, .copy-btn, .pill, .rail-btn > svg):active {
+    scale: 0.94;
+    transition-duration: 80ms;
+  }
+
+  /* The current-section marker slides along the inspector */
+  .inspector .toc {
+    position: relative;
+  }
+  .inspector .toc a[aria-current] {
+    border-left-color: var(--border-subtle);
+  }
+  .inspector .toc::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    top: 0;
+    width: 2px;
+    height: var(--toc-h, 0);
+    background: var(--accent);
+    translate: 0 var(--toc-y, 0);
+    transition:
+      translate var(--duration-slow) var(--ease-out),
+      height var(--duration-slow) var(--ease-out);
+  }
+
+  /* ---- Panels that open ---------------------------------------------------- */
+  .appearance-popover {
+    transform-origin: left bottom;
+    transition:
+      opacity var(--duration-base) var(--ease-out),
+      scale var(--duration-slow) var(--ease-spring),
+      overlay var(--duration-base) allow-discrete,
+      display var(--duration-base) allow-discrete;
+  }
+  .appearance-popover:not(:popover-open) {
+    opacity: 0;
+    scale: 0.92;
+  }
+  @starting-style {
+    .appearance-popover:popover-open {
+      opacity: 0;
+      scale: 0.92;
+    }
+  }
+
+  .switcher[open] .switcher-panel li,
+  .switcher[open] .switcher-foot {
+    animation: rise-in 360ms var(--ease-out) backwards;
+  }
+  .switcher[open] .switcher-panel li:nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .switcher[open] .switcher-panel li:nth-child(n + 3) {
+    animation-delay: 80ms;
+  }
+
+  .lightbox[open] .lightbox-stage img {
+    animation: zoom-in 460ms var(--ease-out);
+  }
+  .search[open] {
+    animation: panel-in 360ms var(--ease-out);
+  }
+  .hotspot-card:not([hidden]) {
+    animation: pop-in 420ms var(--ease-spring);
+  }
+
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      translate: 0 14px;
+    }
+  }
+  @keyframes zoom-in {
+    from {
+      opacity: 0;
+      scale: 0.9;
+    }
+  }
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+      transform: perspective(900px) translateY(-22px) rotateX(9deg) scale(0.97);
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      scale: 0.86;
+    }
+  }
+
+  /* ---- First load: `data-enter` children arrive one after the other --------- */
+  :root:not([data-motion='off']) [data-enter] > * {
+    animation: enter 900ms var(--ease-out) backwards;
+  }
+  [data-enter] > :nth-child(2) {
+    animation-delay: 70ms !important;
+  }
+  [data-enter] > :nth-child(3) {
+    animation-delay: 140ms !important;
+  }
+  [data-enter] > :nth-child(4) {
+    animation-delay: 210ms !important;
+  }
+  [data-enter] > :nth-child(n + 5) {
+    animation-delay: 280ms !important;
+  }
+  /* A page transition is already an entrance */
+  :root[data-arrived] [data-enter] > * {
+    animation: none;
+  }
+  @keyframes enter {
+    from {
+      opacity: 0;
+      translate: 0 26px;
+      scale: 0.975;
+    }
+  }
+
+  /* ---- Page transitions ----------------------------------------------------- */
+  /* The shell stays put while pages fly past behind it */
+  .rail {
+    view-transition-name: rail;
+  }
+  .workspace-bar {
+    view-transition-name: workspace-bar;
+  }
+  .mobile-bar {
+    view-transition-name: mobile-bar;
+  }
+  .docs-sidebar {
+    view-transition-name: docs-sidebar;
+  }
+  :is(.doc-header, .page > header, .hub-head) h1 {
+    width: fit-content;
+    view-transition-name: page-title;
+  }
+
+  ::view-transition {
+    background: var(--bg-canvas);
+  }
+  ::view-transition-group(*) {
+    animation-duration: 460ms;
+    animation-timing-function: var(--ease-out);
+  }
+  ::view-transition-image-pair(root) {
+    isolation: auto;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    mix-blend-mode: normal;
+    transform-origin: 50% 45%;
+  }
+  /* Titles change size: keep the letters undistorted while the box morphs */
+  ::view-transition-old(page-title),
+  ::view-transition-new(page-title) {
+    width: auto;
+    height: 100%;
+  }
+
+  /* Forward dives into the next page, back pulls out of it */
+  ::view-transition-old(root) {
+    animation: fly-past 240ms cubic-bezier(0.5, 0, 0.9, 0.5) both;
+  }
+  ::view-transition-new(root) {
+    animation: fly-from-afar 520ms var(--ease-out) both;
+  }
+  [data-vt='back']::view-transition-old(root) {
+    animation-name: fall-away;
+  }
+  [data-vt='back']::view-transition-new(root) {
+    animation-name: fly-back;
+  }
+  ::view-transition-new(docs-sidebar):only-child {
+    animation: slide-from-left 460ms var(--ease-out) both;
+  }
+  ::view-transition-old(docs-sidebar):only-child {
+    animation: slide-from-left 260ms var(--ease-in-out) reverse both;
+  }
+
+  @keyframes fly-past {
+    to {
+      opacity: 0;
+      transform: scale(1.07);
+    }
+  }
+  @keyframes fly-from-afar {
+    from {
+      opacity: 0;
+      transform: translateY(26px) scale(0.94);
+    }
+  }
+  @keyframes fall-away {
+    to {
+      opacity: 0;
+      transform: translateY(20px) scale(0.94);
+    }
+  }
+  @keyframes fly-back {
+    from {
+      opacity: 0;
+      transform: scale(1.06);
+    }
+  }
+  @keyframes slide-from-left {
+    from {
+      opacity: 0;
+      transform: translateX(-32px);
+    }
+  }
+
+  /* Theme switch: the new theme opens like an iris from the pressed button */
+  [data-vt='theme'] :is(.rail, .workspace-bar, .mobile-bar, .docs-sidebar, h1) {
+    view-transition-name: none !important;
+  }
+  [data-vt='theme']::view-transition-old(root) {
+    animation: none;
+  }
+  [data-vt='theme']::view-transition-new(root) {
+    animation: iris 640ms var(--ease-in-out) both;
+  }
+  @keyframes iris {
+    from {
+      clip-path: circle(0 at var(--iris-x, 50%) var(--iris-y, 50%));
+    }
+    to {
+      clip-path: circle(150vmax at var(--iris-x, 50%) var(--iris-y, 50%));
+    }
+  }
+
+  /* Hub filter: only the cards travel */
+  [data-vt='filter']::view-transition-old(root),
+  [data-vt='filter']::view-transition-new(root) {
+    animation: none;
+  }
+  [data-vt='filter']::view-transition-old(root) {
+    display: none;
+  }
+}

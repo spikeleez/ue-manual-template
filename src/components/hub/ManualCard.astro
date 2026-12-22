@@ -13,11 +13,14 @@ const status = manual.status ? manual.status.charAt(0).toUpperCase() + manual.st
 
 <article
   class="manual-card"
+  data-tilt
+  data-float="7"
   data-accent={manual.accent ?? siteConfig.theme.accent}
   data-category={manual.category}
   data-engines={manual.engineVersions.join('|')}
   data-text={`${manual.name} ${manual.tagline} ${manual.category}`.toLowerCase()}
 >
+  <a class="manual-hit" href={withBase(manual.entryHref)} tabindex="-1" aria-hidden="true"></a>
   {
     manual.coverImage && (
       <div class="manual-cover">

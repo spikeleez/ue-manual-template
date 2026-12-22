@@ -20,7 +20,7 @@ export default function MediaGallery({ items, columns = 2 }: MediaGalleryProps) 
   return (
     <div className="gallery kit-block" data-columns={columns}>
       {items.map((item, idx) => (
-        <figure key={`${item.src}-${idx}`} className="frame">
+        <figure key={`${item.src}-${idx}`} className="frame" data-tilt="">
           <button
             type="button"
             className="frame-media"

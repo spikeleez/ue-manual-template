@@ -13,6 +13,8 @@ import type { IconName } from './icons';
 export type ThemeMode = 'dark' | 'light' | 'system';
 export type AccentPreset = 'amber' | 'cobalt' | 'emerald' | 'crimson' | 'custom';
 
+export type MotionLevel = 'full' | 'subtle' | 'off';
+
 export interface LinkItem {
   label: string;
   href: string;
@@ -128,6 +130,27 @@ export interface SiteConfig {
   };
 
   /**
+   * Spatial motion: how alive the site feels. Every part works on its own, and
+   * `prefers-reduced-motion` always wins. Fine-tune weights in `src/config/motion.ts`.
+   */
+  motion: {
+    /** Starting level: `subtle` shortens every movement, `off` ships a still site */
+    level: MotionLevel;
+    /** Let readers pick their own level in the Appearance panel */
+    allowToggle: boolean;
+    /** Scrolling pushes elements up and down, each with its own weight */
+    scrollWeight: boolean;
+    /** Content below the fold rises into place when first seen */
+    reveal: boolean;
+    /** Cards turn towards the pointer in 3D */
+    tilt: boolean;
+    /** Cards and showcase panels hover gently while idle (`full` level only) */
+    float: boolean;
+    /** Animated navigation between pages, theme switch and hub filter */
+    pageTransitions: boolean;
+  };
+
+  /**
    * Toggle kit capabilities globally without editing component code.
    * Every animation & particle feature also respects `prefers-reduced-motion`.
    */
@@ -169,7 +192,7 @@ export const siteConfig: SiteConfig = {
   site: {
     name: 'UE Manual Kit',
     mark: 'UE',
-    badge: 'v2.0.0',
+    badge: 'v2.1.0',
     hubLabel: 'Asset Vault Hub',
     tagline: 'Studio-grade documentation for game-dev plugins',
     description:
@@ -190,6 +213,16 @@ export const siteConfig: SiteConfig = {
     defaultMode: 'dark',
     allowToggle: true,
     accent: 'amber',
+  },
+
+  motion: {
+    level: 'full',
+    allowToggle: true,
+    scrollWeight: true,
+    reveal: true,
+    tilt: true,
+    float: true,
+    pageTransitions: true,
   },
 
   features: {
@@ -216,9 +249,9 @@ export const siteConfig: SiteConfig = {
     {
       id: 'kit',
       name: 'UE Manual Kit',
-      tagline: 'Core template guide, interactive showcase components, theming tokens, and GitHub Pages CI/CD.',
+      tagline: 'Core template guide, interactive showcase components, theming tokens, and GitHub Pages deployment.',
       category: 'Core Template',
-      version: '2.0.0',
+      version: '2.1.0',
       status: 'stable',
       engineVersions: ['UE 5.3', 'UE 5.4', 'UE 5.5'],
       entryHref: '/docs/getting-started',

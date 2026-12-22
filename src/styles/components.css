@@ -503,11 +503,13 @@
     display: flex;
     flex-direction: column;
     padding: 24px 26px;
+    border: 1px solid var(--border-default);
+    border-radius: 12px;
     color: inherit;
     background: var(--bg-surface);
   }
   a.feature-card:hover {
-    background: var(--bg-elevated);
+    border-color: var(--accent-border);
   }
   .feature-card .eyebrow {
     font-size: 10px;
@@ -523,26 +525,19 @@
     color: var(--text-secondary);
   }
 
-  /* Hairline grid: one bordered sheet divided by 1px rules instead of loose cards */
-  .hairline-grid {
+  /* Loose cards with room to tilt and drift */
+  .card-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1px;
-    overflow: hidden;
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
-  }
-  .hairline-grid > * {
-    box-shadow: 0 0 0 1px var(--border-default);
+    gap: 18px;
   }
   @media (max-width: 1100px) {
-    .hairline-grid {
+    .card-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
   @media (max-width: 640px) {
-    .hairline-grid {
+    .card-grid {
       grid-template-columns: minmax(0, 1fr);
     }
   }
@@ -1793,12 +1788,10 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
     border: 1px solid var(--border-default);
     border-top: 3px solid var(--accent);
     border-radius: 12px;
     background: var(--bg-surface);
-    transition: border-color var(--duration-fast);
   }
   .manual-card:hover {
     border-color: var(--accent-border);
@@ -1808,6 +1801,7 @@
     position: relative;
     aspect-ratio: 2.35;
     overflow: hidden;
+    border-radius: 9px 9px 0 0;
     background: var(--bg-inset);
   }
   .manual-cover img {
@@ -1847,20 +1841,20 @@
   .manual-body h3 {
     font-size: 1.125rem;
   }
-  /* The title link covers the whole card: one tab stop, one accessible name */
-  .manual-body h3 a::after {
-    content: '';
+  /* The overlay link covers the whole card; the title link is the accessible one */
+  .manual-hit {
     position: absolute;
     inset: 0;
     z-index: 1;
-    border-radius: 12px;
+    border-radius: inherit;
+    transform: translateZ(30px);
+  }
+  .manual-card:has(h3 a:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
   .manual-body h3 a:focus-visible {
     outline: 0;
-  }
-  .manual-body h3 a:focus-visible::after {
-    outline: 2px solid var(--accent);
-    outline-offset: -4px;
   }
   .manual-body > p {
     margin: 6px 0 18px;
@@ -1886,7 +1880,6 @@
   }
   .manual-external {
     position: relative;
-    z-index: 2;
     text-decoration: underline;
     text-underline-offset: 3px;
   }

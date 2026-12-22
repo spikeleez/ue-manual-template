@@ -6,6 +6,7 @@
 import { siteConfig, type AccentPreset } from '@config/site.config';
 
 const modes = ['dark', 'light', 'system'] as const;
+const motionLevels = ['full', 'subtle', 'off'] as const;
 const accents: AccentPreset[] = ['amber', 'cobalt', 'emerald', 'crimson'];
 if (siteConfig.theme.accent === 'custom') accents.unshift('custom');
 
@@ -41,4 +42,19 @@ const label = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
       }
     </div>
   </div>
+  {
+    siteConfig.motion.allowToggle && (
+      <div class="appearance-group" role="group" aria-label="Motion">
+        <span class="appearance-label">Motion</span>
+        <div class="segmented">
+          {motionLevels.map((level) => (
+            <button type="button" data-set-motion={level} aria-pressed="false">
+              {label(level)}
+            </button>
+          ))}
+        </div>
+        <p class="appearance-note">Your system asks for reduced motion, so the site stays still.</p>
+      </div>
+    )
+  }
 </div>

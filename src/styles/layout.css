@@ -281,6 +281,20 @@
     background: var(--bg-surface);
   }
 
+  .appearance-note {
+    display: none;
+    margin-top: 8px;
+    font-size: var(--text-2xs);
+    line-height: 16px;
+    color: var(--text-muted);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .appearance-note {
+      display: block;
+    }
+  }
+
   .accent-chips {
     display: flex;
     flex-wrap: wrap;

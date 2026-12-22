@@ -1,0 +1,106 @@
+---
+/**
+ * Animated navigation between pages with native cross-document view transitions.
+ * No client router: every page stays a normal page load, and browsers without support
+ * simply navigate. Animations live in `src/styles/motion.css`.
+ */
+---
+
+<style is:inline>
+  @media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+      navigation: auto;
+    }
+  }
+</style>
+<script is:inline>
+  (function () {
+    var root = document.documentElement;
+    var KEY = 'ue-kit-direction';
+    var clicked = null;
+
+    addEventListener(
+      'click',
+      function (event) {
+        clicked = event.target instanceof Element ? event.target.closest('a[href]') : null;
+      },
+      true
+    );
+
+    function path(url) {
+      return new URL(url, location.href).pathname.replace(/\/+$/, '');
+    }
+
+    // Position of a page in the sidebar, or else in the main navigation
+    function order(selector, target) {
+      return Array.from(document.querySelectorAll(selector)).findIndex(function (link) {
+        return path(link.href) === target;
+      });
+    }
+
+    function direction(activation) {
+      var from = activation.from;
+      var entry = activation.entry;
+      if (activation.navigationType === 'traverse' && from) {
+        return entry.index < from.index ? 'back' : 'forward';
+      }
+      var here = path(location.href);
+      var there = path(entry.url);
+      var lists = ['.docs-sidebar .docs-nav a', '.rail-nav a'];
+      for (var i = 0; i < lists.length; i++) {
+        var a = order(lists[i], here);
+        var b = order(lists[i], there);
+        if (a >= 0 && b >= 0) return b < a ? 'back' : 'forward';
+      }
+      return document.querySelector('.rail-brand') && path(document.querySelector('.rail-brand').href) === there
+        ? 'back'
+        : 'forward';
+    }
+
+    addEventListener('pageswap', function (event) {
+      if (!event.viewTransition || !event.activation) return;
+      if (root.dataset.motion === 'off') return event.viewTransition.skipTransition();
+      try {
+        sessionStorage.setItem(KEY, direction(event.activation));
+      } catch (e) {}
+
+      // The title of the clicked card or link flies into the heading of the next page
+      if (!clicked || path(clicked.href) !== path(event.activation.entry.url)) return;
+      var card = clicked.closest('.manual-card') || clicked;
+      var title = card.querySelector('h3 a, h3, strong, span:not(.accent-dot)');
+      if (!title) return;
+      document.querySelectorAll('h1').forEach(function (h1) {
+        h1.style.viewTransitionName = 'none';
+      });
+      title.style.viewTransitionName = 'page-title';
+      title.dataset.vtTitle = '';
+    });
+
+    addEventListener('pagereveal', function (event) {
+      // Left over when the browser restores this page from its back/forward cache
+      function clean() {
+        document.querySelectorAll('[data-vt-title], h1').forEach(function (el) {
+          el.style.viewTransitionName = '';
+          delete el.dataset.vtTitle;
+        });
+      }
+      if (!event.viewTransition) return clean();
+      if (root.dataset.motion === 'off') {
+        event.viewTransition.skipTransition();
+        return clean();
+      }
+      var way = 'forward';
+      try {
+        way = sessionStorage.getItem(KEY) || way;
+      } catch (e) {}
+      root.dataset.vt = way;
+      root.dataset.arrived = '';
+      // The browser may skip a transition (slow page, hidden tab): that is not an error
+      event.viewTransition.ready.catch(function () {});
+      event.viewTransition.finished.finally(function () {
+        if (root.dataset.vt === way) delete root.dataset.vt;
+        clean();
+      });
+    });
+  })();
+</script>

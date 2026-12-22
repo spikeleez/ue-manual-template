@@ -215,6 +215,8 @@ export default defineConfig({
   base,
   output: 'static',
   trailingSlash: 'ignore',
+  // Pages load while the pointer is still over the link, so transitions start at once
+  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   integrations: [
     react(),
     mdx(),

@@ -1,4 +1,5 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
+import { useMotionOff } from '@components/ui/useMotionOff';
 
 export interface PerfMetricRow {
   label: string;
@@ -33,7 +34,7 @@ export default function PerfChart({
   lowerIsBetter = true,
   rows,
 }: PerfChartProps) {
-  const reduced = useReducedMotion();
+  const reduced = useMotionOff();
   const maxValue = Math.max(...rows.flatMap((row) => [row.baseline, row.optimized]), Number.EPSILON);
 
   const bar = (value: number, kind: 'baseline' | 'optimized', delay = 0) => (

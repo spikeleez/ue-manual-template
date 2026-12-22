@@ -27,6 +27,8 @@ const docs = defineCollection({
     engineVersions: z.array(z.string()).optional(),
     /** Hide Table of Contents on a specific page */
     hideToc: z.boolean().default(false),
+    /** Turn spatial motion off on a specific page */
+    still: z.boolean().default(false),
     /** Exclude drafts from navigation and production output */
     draft: z.boolean().default(false),
     /** Last updated ISO date string or Date */

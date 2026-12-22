@@ -57,6 +57,11 @@
     margin-top: 0;
   }
 
+  /* Astro islands are `display: contents` by default, which cannot be animated */
+  .prose > astro-island {
+    display: block;
+  }
+
   .prose strong {
     font-weight: 600;
     color: var(--text-primary);

@@ -1,20 +1,84 @@
 ---
 title: Motion, Scroll & Particles
-description: Choreograph viewport animations with Motion, scrubbed GSAP ScrollTrigger effects, Lenis smooth scroll, and High-DPI Canvas particles.
+description: Weighted scrolling, 3D cards, floating panels and page transitions out of the box, plus Motion, GSAP and particle components for custom scenes.
 section: components
 order: 2
 badge: FX & Motion
 updatedAt: 2026-12-21
 ---
+import Spatial from '@components/motion/Spatial.astro';
 import Reveal from '@components/motion/Reveal';
 import ScrollChoreography from '@components/motion/ScrollChoreography';
 import ParticleField from '@components/fx/ParticleField';
 import ParamTable from '@components/docs/ParamTable.astro';
 import Callout from '@components/docs/Callout.astro';
 
-The kit ships with three complementary motion engines so you can pick the exact tool for each job — and every single one automatically respects `prefers-reduced-motion`.
+The whole site moves as one physical space. Scroll this page: headings, paragraphs and blocks are pushed by your scroll and settle at their own pace. It all works without touching a page, and you can switch any part off.
 
-## 1. Declarative Reveals (`Motion`)
+## Spatial Motion
+
+| Effect | What happens | Switch in `motion` |
+| --- | --- | --- |
+| Weight | Scrolling pushes each element; light ones drift far, heavy ones barely move | `scrollWeight` |
+| Reveal | Content below the fold rises into place the first time it is seen | `reveal` |
+| Tilt | Cards and screenshots turn towards the pointer, with layered depth and light | `tilt` |
+| Float | Cards and showcase panels hover while idle | `float` |
+| Transitions | Pages fly forward or back, and the clicked title becomes the next heading | `pageTransitions` |
+
+### Try it
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1.1rem;" data-weight="1">
+  <Spatial tilt float={6}>
+    <div class="surface-card"><strong>Tilt + float</strong><p>Move the pointer over this card.</p></div>
+  </Spatial>
+  <Spatial tilt={14}>
+    <div class="surface-card"><strong>Tilt, 14 degrees</strong><p>A number sets the largest angle.</p></div>
+  </Spatial>
+  <Spatial float={12}>
+    <div class="surface-card"><strong>Float, 12 px</strong><p>A number sets the travel.</p></div>
+  </Spatial>
+</div>
+
+Wrap any content in `Spatial` to choose how it behaves:
+
+```mdx title="src/content/docs/my-page.mdx"
+import Spatial from '@components/motion/Spatial.astro';
+
+<Spatial weight={0.1} tilt float={8}>
+  <div class="surface-card">Light as a feather</div>
+</Spatial>
+
+<Spatial still>
+  This block never moves.
+</Spatial>
+```
+
+<ParamTable
+  nameLabel="Prop"
+  params={[
+    { name: 'weight', type: 'number', default: '0.5', description: 'Reaction to the scroll, from 0 (a feather) to 1 (a stone).' },
+    { name: 'tilt', type: 'boolean | number', default: 'false', description: 'Turn towards the pointer in 3D. A number sets the largest angle in degrees.' },
+    { name: 'float', type: 'boolean | number', default: 'false', description: 'Hover while on screen. A number sets the travel in px.' },
+    { name: 'still', type: 'boolean', default: 'false', description: 'Keep the content out of spatial motion.' },
+  ]}
+/>
+
+In HTML and Astro files the same options are plain attributes: `data-weight`, `data-tilt`, `data-float` and `data-still`.
+
+### Tune or turn it off
+
+- **Whole site:** set `motion.level` to `subtle` or `off` in `src/config/site.config.ts`, or disable single effects there.
+- **One page:** add `still: true` to its frontmatter.
+- **Feel:** weights per element, spring stiffness and distances live in `src/config/motion.ts`.
+- **Readers:** the Appearance panel has a Motion setting. Remove it with `motion.allowToggle: false`.
+
+<Callout variant="note" title="Safe by default">
+  The system setting `prefers-reduced-motion` always wins and leaves the page still. Without JavaScript nothing is hidden, and browsers without view transitions simply open the next page.
+</Callout>
+
+The components below are for custom scenes on top of that.
+
+## Declarative Reveals (`Motion`)
 
 Use `<Reveal />` for crisp, spring-eased viewport entrances on cards, headings, and callouts.
 
@@ -47,7 +111,7 @@ import Reveal from '@components/motion/Reveal';
 </Reveal>
 ```
 
-## 2. Scrubbed Scroll Choreography (`GSAP + ScrollTrigger`)
+## Scrubbed Scroll Choreography (`GSAP + ScrollTrigger`)
 
 Use `<ScrollChoreography />` when you want an element's scale or parallax depth to track the user's scroll position smoothly (synchronized with Lenis smooth scroll).
 
@@ -66,7 +130,7 @@ import ScrollChoreography from '@components/motion/ScrollChoreography';
 </ScrollChoreography>
 ```
 
-## 3. High-DPI Canvas Particles (`ParticleField`)
+## High-DPI Canvas Particles (`ParticleField`)
 
 `ParticleField` is a zero-dependency Canvas 2D engine with four built-in presets (`embers`, `dust`, `constellation`, `nodes`). It automatically reads `--accent` from your CSS theme, reacts subtly to the cursor, and **pauses automatically when scrolled off-screen or when the tab is hidden**.
 

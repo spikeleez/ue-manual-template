@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useMotionOff } from '@components/ui/useMotionOff';
 
 export type ParticlePreset = 'embers' | 'dust' | 'constellation' | 'nodes';
 
@@ -36,7 +37,7 @@ function readAccentColor(canvas: HTMLCanvasElement): string {
 /**
  * Lightweight, zero-dependency High-DPI Canvas particle system.
  * - Auto-pauses when off-screen (IntersectionObserver) or when the browser tab is hidden.
- * - Respects `prefers-reduced-motion` (renders a single static ambient frame).
+ * - Respects the motion level (`off` renders a single static ambient frame).
  * - Automatically tracks the active CSS `--accent` token when `color` is omitted.
  */
 export default function ParticleField({
@@ -48,6 +49,7 @@ export default function ParticleField({
   opacity = 0.72,
   className,
 }: ParticleFieldProps) {
+  const reducedMotion = useMotionOff();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -56,7 +58,6 @@ export default function ParticleField({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let rafId = 0;
     let isVisible = true;
     let width = 0;
@@ -255,7 +256,7 @@ export default function ParticleField({
         window.removeEventListener('pointerleave', onPointerLeave);
       }
     };
-  }, [preset, density, speed, interactive, color]);
+  }, [preset, density, speed, interactive, color, reducedMotion]);
 
   return (
     <canvas

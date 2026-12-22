@@ -59,6 +59,7 @@ const crumbs = [
   crumbs={crumbs}
   engineVersions={engineVersions}
   manual={manual}
+  still={doc.data.still}
   cta={editUrl ? { label: 'Edit on GitHub', href: editUrl, external: true } : undefined}
 >
   {
@@ -137,13 +138,13 @@ const crumbs = [
         (prev || next) && (
           <nav class="doc-pager" aria-label="Previous and next pages">
             {prev && (
-              <a href={withBase(prev.slug)} rel="prev">
+              <a href={withBase(prev.slug)} rel="prev" data-tilt>
                 <small>← Previous</small>
                 <strong>{prev.title}</strong>
               </a>
             )}
             {next && (
-              <a href={withBase(next.slug)} rel="next" data-next>
+              <a href={withBase(next.slug)} rel="next" data-next data-tilt>
                 <small>Next →</small>
                 <strong>{next.title}</strong>
               </a>
@@ -165,7 +166,7 @@ const crumbs = [
 
       {
         manual && (
-          <dl class="inspector-card">
+          <dl class="inspector-card" data-tilt="5">
             <div>
               <dt>Manual</dt>
               <dd>{manual.name}</dd>
@@ -251,6 +252,13 @@ const crumbs = [
         if (link.dataset.toc === activeId) link.setAttribute('aria-current', 'true');
         else link.removeAttribute('aria-current');
       });
+      // One marker slides along the inspector list instead of jumping between links
+      const marked = document.querySelector<HTMLElement>('.inspector [data-toc][aria-current]');
+      const list = marked?.closest<HTMLElement>('.toc');
+      if (marked && list) {
+        list.style.setProperty('--toc-y', `${marked.offsetTop}px`);
+        list.style.setProperty('--toc-h', `${marked.offsetHeight}px`);
+      }
     };
     const queue = () => {
       if (queued) return;
