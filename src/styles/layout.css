@@ -676,6 +676,14 @@
     line-height: 16px;
   }
 
+  .inspector-card {
+    transition: border-color var(--duration-base);
+  }
+
+  .inspector-card:hover {
+    border-color: var(--border-strong);
+  }
+
   .inspector-card > div {
     display: flex;
     justify-content: space-between;

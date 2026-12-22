@@ -18,8 +18,7 @@
     --card-radius: 12px;
     position: relative;
   }
-  .doc-pager a,
-  .inspector-card {
+  .doc-pager a {
     --card-radius: 8px;
   }
   .frame {

@@ -122,6 +122,7 @@ Always hydrate React islands (`.tsx`) with `client:visible` (below the fold) or 
 - A `[data-tilt]` element must not use `overflow: hidden` if its children use `translateZ()` (it flattens the 3D).
 - **Smooth, never bouncy:** ease out or use a critically damped spring. Hide the old content before showing the new one: two overlapping texts read as a glitch.
 - **Frame rate:** never write `inherit` inside a moving element (`border-radius: var(--card-radius)` instead), never run a CSS or WAAPI animation on a target itself, never animate `box-shadow`, and never read layout in the loop. Each of these restyles or repaints cards on every frame.
+- Sticky and fixed panels (rail, sidebar, inspector) stay still: no weight, no tilt.
 - Text stays heavy (weight 0.7 or more) and never floats inside documentation prose.
 - `PageTransitions.astro` must stay above every stylesheet in `<head>`.
 

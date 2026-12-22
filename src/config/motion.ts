@@ -11,7 +11,8 @@
  * Weight goes from 0 (a feather: lags far behind, springs back with a bounce) to
  * 1 (a stone: barely moves). The first matching selector wins, and an element inside
  * another target is skipped. Override one element with `data-weight="0.3"`, and opt a
- * whole subtree out with `data-still`.
+ * whole subtree out with `data-still`. Never list anything inside a sticky or fixed panel:
+ * it does not scroll, so a push from the scroll makes it look loose.
  */
 export const MOTION_TARGETS: Array<[selector: string, weight: number]> = [
   ['[data-weight]', 0.5],
@@ -20,7 +21,6 @@ export const MOTION_TARGETS: Array<[selector: string, weight: number]> = [
   ['.feature-card, .manual-card', 0.26],
   ['.doc-pager a', 0.24],
   ['.release-card', 0.42],
-  ['.inspector-card', 0.5],
 
   // Page structure
   ['.section-head, .hub-head, .start-grid > *, .visual-grid > :not(.card-grid)', 0.5],
