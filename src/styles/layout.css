@@ -836,17 +836,13 @@
     border-right: 1px solid var(--border-default);
   }
 
-  .drawer[open] {
-    display: flex;
+  .drawer {
+    /* Not under [open]: the layout has to survive while it slides out */
     flex-direction: column;
-    animation: drawer-in var(--duration-base) var(--ease-out);
   }
 
-  @keyframes drawer-in {
-    from {
-      transform: translateX(-24px);
-      opacity: 0;
-    }
+  .drawer[open] {
+    display: flex;
   }
 
   .drawer-head {
@@ -883,17 +879,6 @@
     padding: 14px 20px max(20px, env(safe-area-inset-bottom));
     border-top: 1px solid var(--border-strong);
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  }
-
-  .sheet[open] {
-    animation: sheet-in var(--duration-base) var(--ease-out);
-  }
-
-  @keyframes sheet-in {
-    from {
-      transform: translateY(32px);
-      opacity: 0;
-    }
   }
 
   .sheet-head {

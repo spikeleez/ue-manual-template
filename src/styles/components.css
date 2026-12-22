@@ -1221,7 +1221,6 @@
     opacity: 0;
   }
   .pass-stack img[data-active] {
-    z-index: 1;
     opacity: 1;
   }
 
@@ -1669,16 +1668,12 @@
     background: var(--bg-surface);
     box-shadow: var(--shadow-modal);
   }
+  .search {
+    /* Not under [open]: the layout has to survive while it fades out */
+    flex-direction: column;
+  }
   .search[open] {
     display: flex;
-    flex-direction: column;
-    animation: search-in var(--duration-fast) var(--ease-out);
-  }
-  @keyframes search-in {
-    from {
-      opacity: 0;
-      transform: translateY(-6px);
-    }
   }
   .search::backdrop {
     background: var(--bg-scrim);
@@ -1914,6 +1909,7 @@
   .hub-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+    align-content: start;
     gap: 20px;
   }
 

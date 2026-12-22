@@ -235,13 +235,6 @@
   }
 
   /* ---- Media ------------------------------------------------------------------ */
-  /* The new pass fades in over the old one, which waits underneath */
-  .pass-stack img {
-    transition: opacity 0s 480ms;
-  }
-  .pass-stack img[data-active] {
-    transition: opacity 480ms ease;
-  }
   /* A click or an arrow key glides; dragging follows the hand exactly */
   .compare:not([data-dragging]) .compare-before {
     transition: clip-path 380ms var(--ease-out);
@@ -292,43 +285,65 @@
     }
   }
 
-  .switcher[open] .switcher-panel li,
-  .switcher[open] .switcher-foot {
-    animation: rise-in 360ms var(--ease-out) backwards;
-  }
-  .switcher[open] .switcher-panel li:nth-child(2) {
-    animation-delay: 40ms;
-  }
-  .switcher[open] .switcher-panel li:nth-child(n + 3) {
-    animation-delay: 80ms;
-  }
-
   .lightbox[open] .lightbox-stage img {
     animation: zoom-in 460ms var(--ease-out);
   }
-  .search[open] {
-    animation: panel-in 360ms var(--ease-out);
+  /* Dialogs use transitions, not keyframes: closing halfway through opening, or opening
+   * again while it closes, continues from the current position. */
+  :is(.search, .drawer, .sheet) {
+    transition:
+      opacity 260ms ease,
+      transform 380ms var(--ease-out),
+      overlay 380ms allow-discrete,
+      display 380ms allow-discrete;
+  }
+  :is(.search, .drawer, .sheet)::backdrop {
+    transition:
+      opacity 260ms ease,
+      overlay 380ms allow-discrete,
+      display 380ms allow-discrete;
+  }
+  /* On its way out: already see-through for the pointer */
+  :is(.search, .drawer, .sheet):not([open]) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  :is(.search, .drawer, .sheet):not([open])::backdrop {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .search:not([open]) {
+    transform: translateY(-14px) scale(0.98);
+  }
+  .drawer:not([open]) {
+    transform: translateX(-40px);
+  }
+  .sheet:not([open]) {
+    transform: translateY(48px);
+  }
+  @starting-style {
+    :is(.search, .drawer, .sheet)[open],
+    :is(.search, .drawer, .sheet)[open]::backdrop {
+      opacity: 0;
+    }
+    .search[open] {
+      transform: translateY(-14px) scale(0.98);
+    }
+    .drawer[open] {
+      transform: translateX(-40px);
+    }
+    .sheet[open] {
+      transform: translateY(48px);
+    }
   }
   .hotspot-card:not([hidden]) {
     animation: pop-in 380ms var(--ease-out);
   }
 
-  @keyframes rise-in {
-    from {
-      opacity: 0;
-      translate: 0 14px;
-    }
-  }
   @keyframes zoom-in {
     from {
       opacity: 0;
       scale: 0.9;
-    }
-  }
-  @keyframes panel-in {
-    from {
-      opacity: 0;
-      transform: perspective(900px) translateY(-22px) rotateX(9deg) scale(0.97);
     }
   }
   @keyframes pop-in {
@@ -435,15 +450,23 @@
     }
   }
 
-  /* Theme switch: the new theme opens like an iris from the pressed button */
-  [data-vt='theme'] :is(.rail, .workspace-bar, .mobile-bar, .docs-sidebar) {
+  /* ---- Theme and accent: the new look opens like an iris, a new accent fades in ---- */
+  :is([data-vt='theme'], [data-vt='accent']) :is(.rail, .workspace-bar, .mobile-bar, .docs-sidebar) {
     view-transition-name: none !important;
   }
-  [data-vt='theme']::view-transition-old(root) {
+  :is([data-vt='theme'], [data-vt='accent'])::view-transition-old(root) {
     animation: none;
   }
   [data-vt='theme']::view-transition-new(root) {
-    animation: iris 760ms var(--ease-in-out) both;
+    animation: iris 700ms var(--ease-in-out) both;
+  }
+  [data-vt='accent']::view-transition-new(root) {
+    animation: accent-in 320ms ease both;
+  }
+  @keyframes accent-in {
+    from {
+      opacity: 0;
+    }
   }
   @keyframes iris {
     from {
@@ -454,12 +477,21 @@
     }
   }
 
-  /* Hub filter: only the cards travel */
-  [data-vt='filter']::view-transition-old(root),
-  [data-vt='filter']::view-transition-new(root) {
-    animation: none;
+  /* ---- Search ----------------------------------------------------------------- */
+  .search-results {
+    scrollbar-gutter: stable;
   }
-  [data-vt='filter']::view-transition-old(root) {
-    display: none;
+  /* No scrollbar while the panel is still growing around its content */
+  [data-resizing] .search-results {
+    overflow: hidden;
+  }
+
+  /* Focus that returns after a click was closed: no ring and no tip out of nowhere */
+  [data-quiet]:focus-visible {
+    outline: none;
+  }
+  [data-quiet]:not(:hover) .rail-tip {
+    opacity: 0;
+    visibility: hidden;
   }
 }

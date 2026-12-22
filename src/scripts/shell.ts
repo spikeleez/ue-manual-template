@@ -77,6 +77,11 @@ async function copyText(button: HTMLElement, text: string) {
   );
 }
 
+function closeAppearance() {
+  const panel = document.getElementById('appearance-popover');
+  if (panel?.matches(':popover-open')) panel.hidePopover();
+}
+
 document.addEventListener('click', (event) => {
   const target = event.target;
   if (!(target instanceof Element)) return;
@@ -91,15 +96,21 @@ document.addEventListener('click', (event) => {
     if (!el.contains(target)) el.open = false;
   });
 
+  // The Appearance panel closes on a click elsewhere. The browser's own version of this would
+  // also close it on clicks that land on a running transition (see `transition.ts`).
+  if (target !== root && !target.closest('#appearance-popover, [popovertarget="appearance-popover"]')) {
+    closeAppearance();
+  }
+
   const el = target.closest<HTMLElement>(
     '[data-set-theme],[data-set-accent],[data-set-motion],[data-open-search],[data-open-dialog],[data-close-dialog],[data-copy-code],[data-copy-source],[data-dismiss-announcement],dialog a[href^="#"]'
   );
   if (!el) return;
+  if (event.detail > 0) el.dataset.byPointer = '';
 
   if (el.dataset.setTheme) {
     const mode = el.dataset.setTheme;
-    if (mode === root.dataset.themeMode) return;
-    // The new theme opens like an iris from the button that was pressed
+    // The new theme opens from the button that was pressed
     const rect = el.getBoundingClientRect();
     root.style.setProperty('--iris-x', `${rect.left + rect.width / 2}px`);
     root.style.setProperty('--iris-y', `${rect.top + rect.height / 2}px`);
@@ -111,8 +122,10 @@ document.addEventListener('click', (event) => {
   } else if (el.dataset.setAccent) {
     const accent = el.dataset.setAccent;
     write(ACCENT_KEY, accent === 'auto' ? null : accent);
-    root.dataset.accent = accent === 'auto' ? root.dataset.pageAccent : accent;
-    syncAppearance();
+    withTransition('accent', () => {
+      root.dataset.accent = accent === 'auto' ? root.dataset.pageAccent : accent;
+      syncAppearance();
+    });
   } else if (el.dataset.setMotion) {
     root.dataset.motion = el.dataset.setMotion;
     write(MOTION_KEY, el.dataset.setMotion);
@@ -121,7 +134,7 @@ document.addEventListener('click', (event) => {
     window.dispatchEvent(new CustomEvent('ue-kit:open-search'));
   } else if (el.dataset.openDialog) {
     const dialog = document.getElementById(el.dataset.openDialog);
-    if (dialog instanceof HTMLDialogElement) dialog.showModal();
+    if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
   } else if ('copyCode' in el.dataset) {
     const lines = el.closest('.code-window')?.querySelectorAll('pre .line');
     if (lines) void copyText(el, Array.from(lines, (line) => line.textContent ?? '').join('\n'));
@@ -140,6 +153,71 @@ document.addEventListener('click', (event) => {
   }
 });
 
+/* ---- Dialogs ------------------------------------------------------------ */
+
+// `close` does not bubble, so it is caught on its way down
+document.addEventListener(
+  'close',
+  () => {
+    const el = document.activeElement;
+    if (!(el instanceof HTMLElement) || !('byPointer' in el.dataset)) return;
+    delete el.dataset.byPointer;
+    el.dataset.quiet = '';
+    el.addEventListener('blur', () => delete el.dataset.quiet, { once: true });
+  },
+  true
+);
+
+/**
+ * The page behind an open dialog stays put. Hiding its overflow would do that too, but the
+ * scrollbar would blink away and back every time.
+ */
+function canScroll(target: EventTarget | null, delta: number): boolean {
+  let el = target instanceof Element ? target : null;
+  while (el && !(el instanceof HTMLDialogElement && !el.scrollHeight)) {
+    const { overflowY } = getComputedStyle(el);
+    if (/auto|scroll/.test(overflowY) && el.scrollHeight > el.clientHeight + 1) {
+      if (delta < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1) return true;
+    }
+    if (el instanceof HTMLDialogElement) return false;
+    el = el.parentElement;
+  }
+  return false;
+}
+
+const holdWheel = (event: WheelEvent) => {
+  if (!event.ctrlKey && !canScroll(event.target, event.deltaY)) event.preventDefault();
+};
+let touchY = 0;
+const startTouch = (event: TouchEvent) => {
+  touchY = event.touches[0]?.clientY ?? 0;
+};
+const holdTouch = (event: TouchEvent) => {
+  if (event.touches.length !== 1 || !event.cancelable) return;
+  if (!canScroll(event.target, touchY - event.touches[0].clientY)) event.preventDefault();
+};
+const SCROLL_KEYS: Record<string, number> = {
+  ArrowDown: 1, ArrowUp: -1, PageDown: 1, PageUp: -1, End: 1, Home: -1, ' ': 1,
+};
+const holdKeys = (event: KeyboardEvent) => {
+  const delta = SCROLL_KEYS[event.key];
+  if (!delta || !(event.target instanceof Element)) return;
+  if (event.target.closest('input, textarea, select, button, a, summary') && event.key !== 'PageDown' && event.key !== 'PageUp') return;
+  if (!canScroll(event.target, delta)) event.preventDefault();
+};
+
+let holding = false;
+new MutationObserver(() => {
+  const open = document.querySelector('dialog[open]') !== null;
+  if (open === holding) return;
+  holding = open;
+  const change = open ? 'addEventListener' : 'removeEventListener';
+  document[change]('wheel', holdWheel as EventListener, { passive: false } as AddEventListenerOptions);
+  document[change]('touchstart', startTouch as EventListener, { passive: true } as AddEventListenerOptions);
+  document[change]('touchmove', holdTouch as EventListener, { passive: false } as AddEventListenerOptions);
+  document[change]('keydown', holdKeys as EventListener);
+}).observe(document.body, { subtree: true, childList: true, attributeFilter: ['open'] });
+
 /* ---- Keyboard ----------------------------------------------------------- */
 
 const isMac = /mac os|iphone|ipad/i.test(navigator.userAgent);
@@ -151,6 +229,7 @@ let awaitingJump = 0;
 
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
+    closeAppearance();
     document.querySelectorAll<HTMLDetailsElement>('details[data-switcher][open]').forEach((el) => {
       el.open = false;
       el.querySelector('summary')?.focus();

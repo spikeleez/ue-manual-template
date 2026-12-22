@@ -64,10 +64,13 @@
         way = sessionStorage.getItem(KEY) || way;
       } catch (e) {}
       root.dataset.vt = way;
+      // `src/scripts/transition.ts` hands over clicks made meanwhile
+      window.ueKitTransition = event.viewTransition;
       // The browser may skip a transition (slow page, hidden tab): that is not an error
       event.viewTransition.ready.catch(function () {});
       event.viewTransition.finished.finally(function () {
         if (root.dataset.vt === way) delete root.dataset.vt;
+        if (window.ueKitTransition === event.viewTransition) window.ueKitTransition = undefined;
       });
     });
   })();

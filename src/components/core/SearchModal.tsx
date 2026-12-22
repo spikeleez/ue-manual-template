@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
+import { useSmoothHeight } from '@components/ui/useSmoothHeight';
 
 interface SearchResult {
   url: string;
@@ -73,6 +74,15 @@ function buildExcerpt(entry: IndexEntry, terms: string[]): string {
   return at > 50 ? `…${html}` : html;
 }
 
+function toSuggestion(entry: IndexEntry): SearchResult {
+  return {
+    url: entry.url,
+    title: entry.title,
+    excerpt: escapeHtml(entry.description),
+    meta: entry.section,
+  };
+}
+
 /**
  * Static search palette. Production uses the Pagefind index written by
  * `npm run build`; `npm run dev` falls back to `/search-index.json`, which also
@@ -90,6 +100,9 @@ export default function SearchModal({ basePath, scopes, activeScope }: SearchMod
   const dialogRef = useRef<HTMLDialogElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const pagefindRef = useRef<Promise<Pagefind | null> | null>(null);
+  const resetRef = useRef(0);
+  const scopeRef = useRef(scope);
+  scopeRef.current = scope;
   const indexRef = useRef<Promise<IndexEntry[]> | null>(null);
 
   const getPagefind = useCallback(() => {
@@ -126,6 +139,8 @@ export default function SearchModal({ basePath, scopes, activeScope }: SearchMod
       if (!dialog || dialog.open) return;
       // Close the drawer first so focus returns to the page, not to a hidden button
       document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((el) => el.close());
+      // Opened again while it was closing: carry on with the same search
+      window.clearTimeout(resetRef.current);
       dialog.showModal();
       setOpen(true);
     };
@@ -136,13 +151,27 @@ export default function SearchModal({ basePath, scopes, activeScope }: SearchMod
         else show();
       }
     };
+    // Suggestions are ready before the dialog opens
+    const prepare = (event: Event) => {
+      if (event.target instanceof Element && event.target.closest('[data-open-search]')) {
+        document.removeEventListener('pointerover', prepare);
+        getIndex()
+          .then((entries) => {
+            if (dialogRef.current?.open) return;
+            setResults(entries.filter((e) => !scopeRef.current || e.manual === scopeRef.current).slice(0, 6).map(toSuggestion));
+          })
+          .catch(() => {});
+      }
+    };
+    document.addEventListener('pointerover', prepare, { passive: true });
     window.addEventListener('ue-kit:open-search', show);
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      document.removeEventListener('pointerover', prepare);
       window.removeEventListener('ue-kit:open-search', show);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, []);
+  }, [getIndex]);
 
   useEffect(() => {
     if (!open) return;
@@ -156,12 +185,7 @@ export default function SearchModal({ basePath, scopes, activeScope }: SearchMod
         return (await getIndex())
           .filter(inScope)
           .slice(0, 6)
-          .map((entry) => ({
-            url: entry.url,
-            title: entry.title,
-            excerpt: escapeHtml(entry.description),
-            meta: entry.section,
-          }));
+          .map(toSuggestion);
       }
 
       const pagefind = await getPagefind();
@@ -256,6 +280,8 @@ export default function SearchModal({ basePath, scopes, activeScope }: SearchMod
     }
   };
 
+  useSmoothHeight(dialogRef, `${status === 'error'} ${results.map((item) => item.url).join()}`);
+
   const term = query.trim();
   const scopeName = scopes.find((s) => s.id === scope)?.name;
 
@@ -268,7 +294,8 @@ export default function SearchModal({ basePath, scopes, activeScope }: SearchMod
       data-pagefind-ignore
       onClose={() => {
         setOpen(false);
-        setQuery('');
+        // Only once it is out of sight: changing the list earlier shows while it fades
+        resetRef.current = window.setTimeout(() => setQuery(''), 450);
       }}
       onClick={(event) => {
         if (event.target === event.currentTarget) dialogRef.current?.close();

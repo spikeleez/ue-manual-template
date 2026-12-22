@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { withBase } from '@utils/url';
 import { handleTabKeys } from '@components/ui/tabs';
+import { useCrossfade } from '@components/ui/useCrossfade';
 import { useSmoothHeight } from '@components/ui/useSmoothHeight';
 import { useTabMarker } from '@components/ui/useTabMarker';
 import Lightbox from './Lightbox';
@@ -32,7 +33,9 @@ export default function RenderPassViewer({
   const id = useId();
   const rootRef = useRef<HTMLElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
+  const stackRef = useRef<HTMLSpanElement>(null);
   useSmoothHeight(rootRef, active);
+  useCrossfade(stackRef, active);
   useTabMarker(tabsRef, active);
   const current = passes[active];
   if (!current) return null;
@@ -73,7 +76,7 @@ export default function RenderPassViewer({
           aria-label={`Inspect fullscreen: ${current.alt}`}
         >
           {/* All passes stay mounted so switching never flashes an empty viewport */}
-          <span className="pass-stack">
+          <span ref={stackRef} className="pass-stack">
             {passes.map((pass, idx) => (
               <img
                 key={pass.src + idx}

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { getMotionLevel } from '@utils/motion';
 
-const EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
+const fades = new WeakMap<Element, Animation>();
 
 /**
  * Glides a block to its new height when `state` changes, so the page below moves along
@@ -28,19 +28,32 @@ export function useSmoothHeight(ref: RefObject<HTMLElement | null>, state: unkno
       first.current = false;
       return;
     }
-    const from = height.current;
+    // Interrupted halfway: go on from the height and the fade on screen right now
+    const interrupted = running.current?.playState === 'running';
+    const from = interrupted ? el.offsetHeight : height.current;
     running.current?.cancel();
     running.current = null;
+    delete el.dataset.resizing;
     if (getMotionLevel() === 'off') return;
 
-    el.querySelectorAll('[data-swap]').forEach((part) =>
-      part.animate({ opacity: [0, 1] }, { duration: 320, easing: 'ease-out' })
-    );
+    el.querySelectorAll('[data-swap]').forEach((part) => {
+      const opacity = Number(getComputedStyle(part).opacity);
+      fades.get(part)?.cancel();
+      const start = opacity < 1 ? opacity : 0;
+      fades.set(part, part.animate({ opacity: [start, 1] }, { duration: 320, easing: 'ease-out' }));
+    });
     const to = el.offsetHeight;
     if (!from || Math.abs(to - from) < 1) return;
-    running.current = el.animate(
+    el.dataset.resizing = '';
+    const animation = el.animate(
       { height: [`${from}px`, `${to}px`] },
-      { duration: Math.min(560, 300 + Math.abs(to - from) * 0.6), easing: EASE }
+      {
+        duration: Math.min(560, 300 + Math.abs(to - from) * 0.6),
+        // Already moving: do not slow down to a stop before setting off again
+        easing: interrupted ? 'cubic-bezier(0.22, 1, 0.36, 1)' : 'cubic-bezier(0.4, 0, 0.2, 1)',
+      }
     );
+    running.current = animation;
+    animation.onfinish = () => delete el.dataset.resizing;
   }, [ref, state]);
 }
