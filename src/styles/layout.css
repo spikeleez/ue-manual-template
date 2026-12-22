@@ -455,7 +455,9 @@
   }
 
   .docs-sidebar {
-    padding: 18px 16px 28px;
+    padding: 18px 6px 28px 16px;
+    /* The space of the scrollbar is always kept, so opening the switcher never narrows the menu */
+    scrollbar-gutter: stable;
     background: var(--bg-surface);
     border-right: 1px solid var(--border-subtle);
   }

@@ -1,7 +1,9 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { withBase } from '@utils/url';
 import { handleTabKeys } from '@components/ui/tabs';
+import { useSmoothHeight } from '@components/ui/useSmoothHeight';
+import { useTabMarker } from '@components/ui/useTabMarker';
 import Lightbox from './Lightbox';
 
 export interface RenderPassItem {
@@ -28,14 +30,24 @@ export default function RenderPassViewer({
   const [active, setActive] = useState(0);
   const [zoomed, setZoomed] = useState(false);
   const id = useId();
+  const rootRef = useRef<HTMLElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  useSmoothHeight(rootRef, active);
+  useTabMarker(tabsRef, active);
   const current = passes[active];
   if (!current) return null;
 
   return (
-    <figure className="frame kit-block">
+    <figure ref={rootRef} className="frame kit-block">
       <div className="frame-head frame-head-code">
         <span className="frame-title">{windowTitle}</span>
-        <div className="pill-tabs" role="tablist" aria-label="Render passes" onKeyDown={handleTabKeys}>
+        <div
+          ref={tabsRef}
+          className="pill-tabs"
+          role="tablist"
+          aria-label="Render passes"
+          onKeyDown={handleTabKeys}
+        >
           {passes.map((pass, idx) => (
             <button
               key={pass.label}
@@ -78,7 +90,7 @@ export default function RenderPassViewer({
           </span>
         </button>
         {(current.description || current.meta) && (
-          <figcaption className="frame-caption">
+          <figcaption className="frame-caption" data-swap="">
             <span>{current.description}</span>
             {current.meta && <code>{current.meta}</code>}
           </figcaption>

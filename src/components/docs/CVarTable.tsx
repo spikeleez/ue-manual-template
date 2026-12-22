@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { useCopy } from '@components/ui/useCopy';
+import { useSmoothHeight } from '@components/ui/useSmoothHeight';
 
 export interface CVarItem {
   /** Console variable name (e.g. "r.MyPlugin.Quality") */
@@ -41,8 +42,11 @@ export default function CVarTable({ items, title = 'Console variables' }: CVarTa
       `${item.name} ${item.description} ${item.category ?? ''}`.toLowerCase().includes(q)
   );
 
+  const rootRef = useRef<HTMLElement>(null);
+  useSmoothHeight(rootRef, filtered.map((item) => item.name).join());
+
   return (
-    <section className="cvars kit-block" aria-label={title}>
+    <section ref={rootRef} className="cvars kit-block" aria-label={title}>
       <div className="cvars-bar">
         <strong>{title}</strong>
         <label className="filter-input">
@@ -76,7 +80,7 @@ export default function CVarTable({ items, title = 'Console variables' }: CVarTa
         </div>
       )}
 
-      <ul className="cvars-list">
+      <ul className="cvars-list" data-swap="">
         {filtered.map((item) => (
           <li key={item.name}>
             <div className="cvar-main">

@@ -179,6 +179,61 @@
       scale var(--duration-slow) var(--ease-out);
   }
 
+  /* ---- Tabs: one marker slides to the selected tab ---------------------------- */
+  [data-marker] {
+    position: relative;
+    isolation: isolate;
+  }
+  [data-marker]::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: 0;
+    bottom: 0;
+    width: var(--tab-w);
+    translate: var(--tab-x) 0;
+    transition:
+      translate var(--duration-slow) var(--ease-out),
+      width var(--duration-slow) var(--ease-out);
+  }
+  .code-tabs[data-marker]::before {
+    height: 2px;
+    background: var(--accent);
+  }
+  .code-tabs[data-marker] button[aria-selected='true'] {
+    border-bottom-color: transparent;
+  }
+  .pill-tabs[data-marker]::before {
+    top: 0;
+    border: 1px solid var(--accent-border);
+    border-radius: 5px;
+    background: var(--accent-soft);
+  }
+  .pill-tabs[data-marker] button[aria-selected='true'] {
+    background: none;
+    border-color: transparent;
+  }
+
+  /* ---- The manual switcher pushes the menu down smoothly ---------------------- */
+  .switcher {
+    interpolate-size: allow-keywords;
+  }
+  .switcher::details-content {
+    height: 0;
+    overflow: clip;
+    /* Keeps the shadow of the panel */
+    overflow-clip-margin: 10px;
+    opacity: 0;
+    transition:
+      height 380ms cubic-bezier(0.4, 0, 0.2, 1),
+      opacity var(--duration-base),
+      content-visibility 380ms allow-discrete;
+  }
+  .switcher[open]::details-content {
+    height: auto;
+    opacity: 1;
+  }
+
   /* ---- Media ------------------------------------------------------------------ */
   /* The new pass fades in over the old one, which waits underneath */
   .pass-stack img {
