@@ -6,6 +6,7 @@
 import { getMotionLevel, onMotionChange } from '@utils/motion';
 import { withTransition } from './transition';
 import './motion';
+import './glide';
 
 const root = document.documentElement;
 const THEME_KEY = 'ue-kit-theme';
@@ -200,7 +201,7 @@ if (root.dataset.smoothScroll === 'true' && window.matchMedia('(pointer: fine)')
     if (lenis || getMotionLevel() === 'off') return;
     lenis = new Lenis({
       autoRaf: true,
-      lerp: 0.11,
+      lerp: 0.085,
       anchors: true,
       // Dialogs scroll natively, and the page behind them stays put
       prevent: () => document.querySelector('dialog[open]') !== null,

@@ -32,7 +32,7 @@ const current = stripBase(Astro.url.pathname).replace(/\/+$/, '');
 
 {
   groups.length > 0 && (
-    <nav class="docs-nav" aria-label={`${manual?.name ?? siteConfig.site.name} sections`}>
+    <nav class="docs-nav" data-glider aria-label={`${manual?.name ?? siteConfig.site.name} sections`}>
       {groups.map((group) => (
         <div>
           <h2 class="docs-nav-label">{group.label}</h2>

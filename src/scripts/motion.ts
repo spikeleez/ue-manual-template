@@ -4,10 +4,12 @@
  *   weight   scrolling pushes elements; each springs back according to its weight
  *   reveal   elements below the fold rise into place the first time they are seen
  *   tilt     `[data-tilt]` cards turn towards the pointer in 3D
- *   float    `[data-float]` elements hover gently while on screen
+ *   float    `[data-float]` elements hover gently while on screen (off by default)
+ *   parallax `[data-parallax]` images slide inside their frame, `[data-recede]` parts of a
+ *            hero sink away as the page scrolls past them
  *
  * Built to hold the frame rate:
- * - All four share one loop that sleeps when nothing moves. It writes one `transform` per
+ * - They all share one loop that sleeps when nothing moves. It writes one `transform` per
  *   element, on elements that already own a GPU layer, and never reads layout.
  * - Floating is part of that loop on purpose: a CSS or WAAPI animation on an element whose
  *   inline style also changes makes the browser restyle it from scratch every frame.
@@ -15,7 +17,7 @@
  *
  * Without JavaScript nothing is hidden and nothing moves.
  */
-import { CARD_SPREAD, LEVEL_AMOUNT, MAX_TILT, MOTION_TARGETS, PHYSICS } from '@config/motion';
+import { CARD_SPREAD, CASCADE, LEVEL_AMOUNT, MAX_TILT, MOTION_TARGETS, PHYSICS } from '@config/motion';
 import { getMotionLevel, onMotionChange } from '@utils/motion';
 
 const root = document.documentElement;
@@ -25,7 +27,9 @@ const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matc
 /** How far outside the screen elements join and leave the simulation, in px */
 const NEAR = 900;
 /** How far below its place an element starts when it is revealed, in px */
-const RISE = 52;
+const RISE = 60;
+/** Distance over which two bodies ease into contact, in px */
+const CONTACT = 6;
 
 const lerp = (range: readonly [number, number], t: number) => range[0] + (range[1] - range[0]) * t;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -194,18 +198,27 @@ let viewport = 0;
 let maxScroll = 0;
 let dirty = true;
 
+function position(el: HTMLElement) {
+  let left = 0;
+  let top = 0;
+  for (let node: Element | null = el; node instanceof HTMLElement; node = node.offsetParent) {
+    left += node.offsetLeft;
+    top += node.offsetTop;
+  }
+  return { left, top };
+}
+
 /** Layout offsets ignore transforms, so this is right even while things move. */
 function measure() {
   dirty = false;
   viewport = window.innerHeight;
   maxScroll = Math.max(0, root.scrollHeight - viewport);
+  for (const scene of scenery) {
+    scene.top = position(scene.frame).top;
+    scene.height = scene.frame.offsetHeight;
+  }
   for (const body of bodies.values()) {
-    let left = 0;
-    let top = 0;
-    for (let node: Element | null = body.el; node instanceof HTMLElement; node = node.offsetParent) {
-      left += node.offsetLeft;
-      top += node.offsetTop;
-    }
+    const { left, top } = position(body.el);
     body.left = left;
     body.top = top;
     body.width = body.el.offsetWidth;
@@ -234,29 +247,30 @@ function push(body: Body, velocity: number, scroll: number, dt: number) {
   }
   body.v += (-body.stiffness * body.x - body.damping * body.v) * dt;
   body.x += body.v * dt;
-  if (!velocity && Math.abs(body.x) < 0.06 && Math.abs(body.v) < 1.5) body.x = body.v = 0;
+  if (!velocity && Math.abs(body.x) < 0.04 && Math.abs(body.v) < 0.8) body.x = body.v = 0;
   body.out = Math.tanh(body.x / body.travel) * body.travel * amount;
 
   if (body.riseDelay > 0) body.riseDelay -= dt;
   else if (body.rise) {
-    body.rise *= Math.exp(-dt * 6.5);
+    body.rise *= Math.exp(-dt * 5);
     if (body.rise < 0.1) body.rise = 0;
   }
 }
 
 function turn(tilt: Tilt, lean: number, dt: number) {
   const max = tilt.max * amount;
-  tilt.pitchV += (170 * ((tilt.over ? -tilt.py * max : 0) - lean - tilt.pitch) - 18 * tilt.pitchV) * dt;
+  // Close to critical damping: the card glides after the pointer and stops without a wobble
+  tilt.pitchV += (90 * ((tilt.over ? -tilt.py * max : 0) - lean - tilt.pitch) - 17 * tilt.pitchV) * dt;
   tilt.pitch += tilt.pitchV * dt;
-  tilt.yawV += (170 * ((tilt.over ? tilt.px * max : 0) - tilt.yaw) - 18 * tilt.yawV) * dt;
+  tilt.yawV += (90 * ((tilt.over ? tilt.px * max : 0) - tilt.yaw) - 17 * tilt.yawV) * dt;
   tilt.yaw += tilt.yawV * dt;
-  tilt.liftV += (170 * ((tilt.over ? 1 : 0) - tilt.lift) - 22 * tilt.liftV) * dt;
+  tilt.liftV += (90 * ((tilt.over ? 1 : 0) - tilt.lift) - 18 * tilt.liftV) * dt;
   tilt.lift += tilt.liftV * dt;
   const resting =
     !tilt.over &&
     !lean &&
-    Math.abs(tilt.pitch) + Math.abs(tilt.yaw) + Math.abs(tilt.lift) < 0.015 &&
-    Math.abs(tilt.pitchV) + Math.abs(tilt.yawV) + Math.abs(tilt.liftV) < 0.1;
+    Math.abs(tilt.pitch) + Math.abs(tilt.yaw) + Math.abs(tilt.lift) < 0.008 &&
+    Math.abs(tilt.pitchV) + Math.abs(tilt.yawV) + Math.abs(tilt.liftV) < 0.04;
   if (resting) {
     tilt.pitch = tilt.pitchV = tilt.yaw = tilt.yawV = tilt.lift = tilt.liftV = 0;
   }
@@ -289,6 +303,60 @@ function draw(body: Body, seconds: number): boolean {
   return true;
 }
 
+/* ---- Scenery: parts whose place depends only on the scroll position ------ */
+
+interface Scene {
+  el: HTMLElement;
+  /** Images follow their frame, hero parts sink by this share of the scroll. Keep it below
+   * the padding under them, or the section edge cuts them off. */
+  recede: number;
+  frame: HTMLElement;
+  top: number;
+  height: number;
+  shown: string;
+}
+
+let scenery: Scene[] = [];
+
+function collectScenery() {
+  if (!features.has('weight')) return;
+  scenery = [...document.querySelectorAll<HTMLElement>('[data-parallax], [data-recede]')]
+    .filter((el) => !el.closest('[data-still]'))
+    .map((el) => {
+      const recede = Number.parseFloat(el.dataset.recede ?? '') || 0;
+      return { el, recede, frame: recede ? el : (el.parentElement ?? el), top: 0, height: 0, shown: '' };
+    });
+}
+
+function drawScenery(scroll: number) {
+  for (const scene of scenery) {
+    const { el, recede, top, height } = scene;
+    if (!height || top + height < scroll - viewport || top > scroll + viewport * 2) continue;
+    if (recede) {
+      const passed = clamp(scroll / (top + height), 0, 1);
+      const transform = passed ? `translate3d(0,${(scroll * recede).toFixed(2)}px,0)` : '';
+      if (transform === scene.shown) continue;
+      scene.shown = transform;
+      el.style.transform = passed < 1 ? transform : '';
+      // Fades late and with a soft start, so it stays readable while it matters
+      el.style.opacity = passed ? (1 - passed ** 3).toFixed(3) : '';
+    } else {
+      // -1 when the frame enters at the bottom, 1 when it leaves at the top
+      const place = clamp(((scroll + viewport / 2 - top - height / 2) / (viewport + height)) * 2, -1, 1);
+      const transform = `translate3d(0,${(place * height * 0.08).toFixed(2)}px,0)`;
+      if (transform === scene.shown) continue;
+      scene.shown = transform;
+      el.style.transform = transform;
+    }
+  }
+}
+
+function clearScenery() {
+  for (const scene of scenery) {
+    scene.shown = scene.el.style.transform = scene.el.style.opacity = '';
+  }
+}
+
 /* ---- Loop --------------------------------------------------------------- */
 
 let frame = 0;
@@ -311,8 +379,8 @@ function tick(now: number) {
   lastScroll = scroll;
 
   // Wheels and touch screens report uneven steps: a filtered speed keeps the push even
-  velocity += (moved / Math.max(elapsed, 0.004) - velocity) * (1 - Math.exp(-elapsed * 22));
-  if (!moved && Math.abs(velocity) < 6) velocity = 0;
+  velocity += (moved / Math.max(elapsed, 0.004) - velocity) * (1 - Math.exp(-elapsed * 14));
+  if (!moved && Math.abs(velocity) < 2) velocity = 0;
   if (hovered && moved) trackPointer(scroll);
 
   // A slow frame is simulated in short steps, so springs behave the same at any frame rate
@@ -321,10 +389,16 @@ function tick(now: number) {
   const dt = time / steps;
   if (floating) swell += (1 - swell) * (1 - Math.exp(-time * 1.6));
   let busy = velocity !== 0;
+  drawScenery(scroll);
   for (const body of stack) {
     if (body.weighted) for (let i = 0; i < steps; i++) push(body, velocity, scroll, dt);
     // Bodies never overlap: one that runs into its neighbour pushes it along
-    if (body.above?.near) body.out = Math.max(body.out, body.above.out - body.room);
+    if (body.above?.near) {
+      const press = body.above.out - body.room - body.out;
+      const soft = Math.min(CONTACT, body.room);
+      if (press >= soft) body.out += press;
+      else if (press > -soft) body.out += (press + soft) ** 2 / (4 * soft);
+    }
     if (body.tilt) {
       const lean = clamp((body.carrier ?? body).out * 0.15, -5, 5) * Math.min(1, body.tilt.max / 5);
       for (let i = 0; i < steps; i++) turn(body.tilt, lean, dt);
@@ -420,15 +494,27 @@ const revealObserver = new IntersectionObserver((entries) => {
   for (const entry of entries) {
     const body = bodies.get(entry.target);
     if (!entry.isIntersecting || !body?.hidden) continue;
-    const delay = Math.min(order++ * 0.04, 0.16);
+    const delay = Math.min(order++ * 0.05, 0.2);
     show(body);
     if (!amount) continue;
     body.rise = RISE;
     body.riseDelay = delay;
     body.el.animate(
       { opacity: [0, 1] },
-      { duration: 360, delay: delay * 1000, easing: 'ease-out', fill: 'backwards' }
+      { duration: 480, delay: delay * 1000, easing: 'ease-out', fill: 'backwards' }
     );
+    body.el.querySelectorAll<HTMLElement>(CASCADE).forEach((part, index) => {
+      if (index > 9 || bodies.has(part)) return;
+      part.animate(
+        { opacity: [0, 1], translate: [`0 ${22 * amount}px`, '0 0'] },
+        {
+          duration: 760,
+          delay: delay * 1000 + 70 + index * 50,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          fill: 'backwards',
+        }
+      );
+    });
   }
   wake();
   // Starting just before the edge: nothing pops up in front of the reader
@@ -483,6 +569,7 @@ function applyLevel() {
   if (!amount) {
     cancelAnimationFrame(frame);
     frame = velocity = 0;
+    clearScenery();
   }
   for (const body of bodies.values()) {
     if (!amount) {
@@ -496,9 +583,11 @@ function applyLevel() {
 
 if (features.size > 1 || !features.has('')) {
   collect();
+  collectScenery();
   measure();
   applyLevel();
   hideBelowFold();
+  if (amount) drawScenery(clamp(window.scrollY, 0, maxScroll));
   bodies.forEach((body) => whenReady(body.el, () => nearObserver.observe(body.el)));
 
   onMotionChange(applyLevel);

@@ -32,7 +32,7 @@ const repo = siteConfig.engine.repositoryUrl?.replace(/\/+$/, '');
   cta={repo ? { label: 'GitHub releases', href: `${repo}/releases`, external: true } : undefined}
 >
   <div class="container page timeline">
-    <header>
+    <header data-enter>
       <p class="eyebrow">Release history</p>
       <h1>Changelog</h1>
     </header>

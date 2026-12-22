@@ -14,7 +14,6 @@ const status = manual.status ? manual.status.charAt(0).toUpperCase() + manual.st
 <article
   class="manual-card"
   data-tilt
-  data-float="12"
   data-accent={manual.accent ?? siteConfig.theme.accent}
   data-category={manual.category}
   data-engines={manual.engineVersions.join('|')}
@@ -24,7 +23,7 @@ const status = manual.status ? manual.status.charAt(0).toUpperCase() + manual.st
   {
     manual.coverImage && (
       <div class="manual-cover">
-        <img src={withBase(manual.coverImage)} alt="" loading="lazy" decoding="async" />
+        <img data-parallax src={withBase(manual.coverImage)} alt="" loading="lazy" decoding="async" />
         <span>{manual.category}</span>
       </div>
     )

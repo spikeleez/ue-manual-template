@@ -12,7 +12,7 @@ const { title, description, eyebrow, href } = Astro.props;
 const Tag = href ? 'a' : 'div';
 ---
 
-<Tag href={href ? withBase(href) : undefined} class="feature-card" data-tilt data-float="8">
+<Tag href={href ? withBase(href) : undefined} class="feature-card" data-tilt>
   {eyebrow && <span class="eyebrow">{eyebrow}</span>}
   <h3>{title}</h3>
   <p>{description}</p>

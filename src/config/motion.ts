@@ -39,14 +39,28 @@ export const CARD_SPREAD = 0.16;
 /** Physics at weight 0 and weight 1; everything in between is interpolated. */
 export const PHYSICS = {
   /** Share of the scroll distance the element is left behind */
-  give: [0.46, 0.085],
+  give: [0.3, 0.085],
   /** Spring stiffness (higher returns faster) */
-  stiffness: [74, 230],
-  /** Damping ratio (below 1 overshoots a little before settling) */
-  damping: [0.52, 0.92],
+  stiffness: [46, 150],
+  /** Damping ratio (1 glides to rest, lower values bounce) */
+  damping: [0.86, 1],
   /** Furthest the element can drift, in px */
   travel: [68, 20],
 } as const;
+
+/** Parts that follow one after the other when the block around them is revealed. */
+export const CASCADE = [
+  '.section-head > div > *',
+  '.feature-card > *',
+  '.manual-body > *',
+  '.steps > li',
+  '.shortcuts li',
+  '.filetree li',
+  '.cvars-list li',
+  '.params tbody tr',
+  '.bp-pins li',
+  '.release-card li',
+].join(', ');
 
 /** Largest card tilt in degrees; wide elements automatically tilt less. */
 export const MAX_TILT = 8;

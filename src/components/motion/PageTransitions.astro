@@ -17,15 +17,6 @@
   (function () {
     var root = document.documentElement;
     var KEY = 'ue-kit-direction';
-    var clicked = null;
-
-    addEventListener(
-      'click',
-      function (event) {
-        clicked = event.target instanceof Element ? event.target.closest('a[href]') : null;
-      },
-      true
-    );
 
     function path(url) {
       return new URL(url, location.href).pathname.replace(/\/+$/, '');
@@ -63,43 +54,20 @@
       try {
         sessionStorage.setItem(KEY, direction(event.activation));
       } catch (e) {}
-
-      // The title of the clicked card or link flies into the heading of the next page
-      if (!clicked || path(clicked.href) !== path(event.activation.entry.url)) return;
-      var card = clicked.closest('.manual-card') || clicked;
-      var title = card.querySelector('h3 a, h3, strong, span:not(.accent-dot)');
-      if (!title) return;
-      document.querySelectorAll('h1').forEach(function (h1) {
-        h1.style.viewTransitionName = 'none';
-      });
-      title.style.viewTransitionName = 'page-title';
-      title.dataset.vtTitle = '';
     });
 
     addEventListener('pagereveal', function (event) {
-      // Left over when the browser restores this page from its back/forward cache
-      function clean() {
-        document.querySelectorAll('[data-vt-title], h1').forEach(function (el) {
-          el.style.viewTransitionName = '';
-          delete el.dataset.vtTitle;
-        });
-      }
-      if (!event.viewTransition) return clean();
-      if (root.dataset.motion === 'off') {
-        event.viewTransition.skipTransition();
-        return clean();
-      }
+      if (!event.viewTransition) return;
+      if (root.dataset.motion === 'off') return event.viewTransition.skipTransition();
       var way = 'forward';
       try {
         way = sessionStorage.getItem(KEY) || way;
       } catch (e) {}
       root.dataset.vt = way;
-      root.dataset.arrived = '';
       // The browser may skip a transition (slow page, hidden tab): that is not an error
       event.viewTransition.ready.catch(function () {});
       event.viewTransition.finished.finally(function () {
         if (root.dataset.vt === way) delete root.dataset.vt;
-        clean();
       });
     });
   })();

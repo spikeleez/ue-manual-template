@@ -90,6 +90,7 @@ export default function ImageCompare({
       <div
         ref={boxRef}
         className="compare"
+        data-dragging={dragging || undefined}
         role="slider"
         tabIndex={0}
         aria-label="Before and after image comparison slider"

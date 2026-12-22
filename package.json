@@ -1,6 +1,6 @@
 {
   "name": "ue-manual-template",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "description": "Modular, high-craft documentation and showcase template kit for Unreal Engine, Unity, and game-dev plugins — built for GitHub Pages.",
   "type": "module",
   "private": false,

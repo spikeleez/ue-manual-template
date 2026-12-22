@@ -92,7 +92,7 @@ const crumbs = [
         data-pagefind-body
         data-pagefind-filter={manual ? `manual:${manual.id}` : undefined}
       >
-        <header class="doc-header">
+        <header class="doc-header" data-enter>
           <p class="eyebrow" data-pagefind-ignore>
             {section}{isHubMode && manual ? ` · ${manual.name}` : ''}
           </p>
@@ -109,7 +109,7 @@ const crumbs = [
           }
         </header>
 
-        <div class="prose">
+        <div class="prose" data-enter="late">
           <slot />
         </div>
       </div>

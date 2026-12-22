@@ -129,7 +129,7 @@ Copy the plugin into \`Plugins/\` and regenerate project files.`,
       )
     }
     <div class="container hero-grid">
-      <div data-enter>
+      <div data-enter data-recede="0.1">
         <p class="eyebrow">{siteConfig.engine.name} documentation kit</p>
         <h1>Studio-grade documentation for game-dev plugins.</h1>
         <p class="lead">
@@ -143,8 +143,8 @@ Copy the plugin into \`Plugins/\` and regenerate project files.`,
         </div>
         <EngineCompat />
       </div>
-      <div data-enter>
-        <div class="hero-stage" data-tilt="6" data-tilt-plain data-float="16" data-weight="0.2">
+      <div data-enter data-recede="0.04">
+        <div class="hero-stage" data-tilt="6" data-tilt-plain data-weight="0.2">
           <ScreenshotFrame
             client:load
             priority
@@ -154,11 +154,11 @@ Copy the plugin into \`Plugins/\` and regenerate project files.`,
             windowTitle="Viewport · Perspective · Lit"
             meta="1.14 ms GPU"
           />
-          <div class="satellite satellite-node" aria-hidden="true" data-float="14" data-z="70">
+          <div class="satellite satellite-node" aria-hidden="true" data-z="70">
             <strong>Apply Volumetric Preset</strong>
             <span><i></i>Blend Time <code>0.35</code></span>
           </div>
-          <div class="satellite satellite-cvar" aria-hidden="true" data-float="20" data-z="110">
+          <div class="satellite satellite-cvar" aria-hidden="true" data-z="110">
             <code><b>r.MyPlugin.Quality</b> 3</code>
           </div>
         </div>

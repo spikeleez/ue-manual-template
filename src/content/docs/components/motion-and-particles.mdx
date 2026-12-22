@@ -1,6 +1,6 @@
 ---
 title: Motion, Scroll & Particles
-description: Weighted scrolling, 3D cards, floating panels and page transitions out of the box, plus Motion, GSAP and particle components for custom scenes.
+description: Weighted scrolling, 3D cards, scroll reveals and page transitions out of the box, plus Motion, GSAP and particle components for custom scenes.
 section: components
 order: 2
 badge: FX & Motion
@@ -20,22 +20,23 @@ The whole site moves as one physical space. Scroll this page: headings, paragrap
 | Effect | What happens | Switch in `motion` |
 | --- | --- | --- |
 | Weight | Scrolling pushes each element; light ones drift far, heavy ones barely move | `scrollWeight` |
-| Reveal | Content below the fold rises into place the first time it is seen | `reveal` |
+| Reveal | Content below the fold rises into place, one part after the other | `reveal` |
+| Depth | Cover images slide inside their frame and the hero sinks away as you scroll | `scrollWeight` |
 | Tilt | Cards and screenshots turn towards the pointer, with layered depth and light | `tilt` |
-| Float | Cards and showcase panels hover while idle | `float` |
-| Transitions | Pages fly forward or back, and the clicked title becomes the next heading | `pageTransitions` |
+| Float | Marked elements hover while idle. Off by default | `float` |
+| Transitions | The old page leaves before the next one arrives, closer or further depending on the direction | `pageTransitions` |
 
 ### Try it
 
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1.1rem;" data-weight="1">
-  <Spatial tilt float={6}>
-    <div class="surface-card"><strong>Tilt + float</strong><p>Move the pointer over this card.</p></div>
+  <Spatial tilt>
+    <div class="surface-card"><strong>Tilt</strong><p>Move the pointer over this card.</p></div>
   </Spatial>
   <Spatial tilt={14}>
     <div class="surface-card"><strong>Tilt, 14 degrees</strong><p>A number sets the largest angle.</p></div>
   </Spatial>
-  <Spatial float={12}>
-    <div class="surface-card"><strong>Float, 12 px</strong><p>A number sets the travel.</p></div>
+  <Spatial tilt={4}>
+    <div class="surface-card"><strong>Tilt, 4 degrees</strong><p>A calm turn for wide content.</p></div>
   </Spatial>
 </div>
 
@@ -44,7 +45,7 @@ Wrap any content in `Spatial` to choose how it behaves:
 ```mdx title="src/content/docs/my-page.mdx"
 import Spatial from '@components/motion/Spatial.astro';
 
-<Spatial weight={0.1} tilt float={8}>
+<Spatial weight={0.1} tilt>
   <div class="surface-card">Light as a feather</div>
 </Spatial>
 
@@ -58,12 +59,12 @@ import Spatial from '@components/motion/Spatial.astro';
   params={[
     { name: 'weight', type: 'number', default: '0.5', description: 'Reaction to the scroll, from 0 (a feather) to 1 (a stone).' },
     { name: 'tilt', type: 'boolean | number', default: 'false', description: 'Turn towards the pointer in 3D. A number sets the largest angle in degrees.' },
-    { name: 'float', type: 'boolean | number', default: 'false', description: 'Hover while on screen. A number sets the travel in px.' },
+    { name: 'float', type: 'boolean | number', default: 'false', description: 'Hover while on screen. A number sets the travel in px. Needs `motion.float: true`.' },
     { name: 'still', type: 'boolean', default: 'false', description: 'Keep the content out of spatial motion.' },
   ]}
 />
 
-In HTML and Astro files the same options are plain attributes: `data-weight`, `data-tilt`, `data-float` and `data-still`.
+In HTML and Astro files the same options are plain attributes: `data-weight`, `data-tilt`, `data-float` and `data-still`. Add `data-parallax` to an image inside a clipped frame to make it slide.
 
 ### Tune or turn it off
 
