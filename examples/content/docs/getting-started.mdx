@@ -43,15 +43,40 @@ This repository is a **fork-ready documentation and showcase kit** built for Unr
     Open `src/config/site.config.ts` to update your plugin name, engine versions, navigation rail, sidebar sections, and feature toggles. Then edit `src/styles/tokens.css` if you want a custom color palette or font stack.
   </StepItem>
 
-  <StepItem title="Replace the starter docs with your manual">
-    Add, edit, or delete `.md` and `.mdx` files inside `src/content/docs/`. The sidebar, Table of Contents, Prev/Next pagination, sitemap, and Pagefind search index update automatically.
+  <StepItem title="Start with an empty site">
+    What you see now is the example site. Switch to your own, which begins empty:
+
+    ```bash
+    npm run template:cleared
+    ```
+
+    Nothing is deleted. The examples stay in `examples/` as a reference, and `npm run template:example` shows them again.
+  </StepItem>
+
+  <StepItem title="Write your manual">
+    Add `.md` and `.mdx` files to `src/content/docs/`, starting from the files in `templates/pages/`. The sidebar, Table of Contents, Prev/Next pagination, sitemap, and Pagefind search index update automatically.
   </StepItem>
 </Steps>
+
+## Writing with an AI Assistant
+
+The repository contains a plan that people and assistants share. Note what you know in `DOCS_PLAN.md`, then ask:
+
+```text title="Prompt"
+Read AGENTS.md and follow section 5, "Documenting a Plugin", phase by phase.
+The brief is in DOCS_PLAN.md and the source of my plugin is in <folder>.
+Keep DOCS_PLAN.md up to date, take every fact from the source, ask me what you
+cannot find, and stop for my approval after phase 3, before writing pages.
+```
 
 ## Project Anatomy
 
 ```text
-├── AGENTS.md                  # AI assistant standards & component inventory
+├── AGENTS.md                  # AI assistant workflow, standards & component inventory
+├── DOCS_PLAN.md               # Brief, facts, page list and progress of your docs
+├── template.json              # Active mode: example or cleared
+├── examples/                  # This example site
+├── templates/pages/           # Page templates to copy
 ├── public/
 │   ├── blueprints/            # Raw UE Blueprint clipboard exports (.txt/.bp)
 │   ├── media/                 # Drop your screenshots, MP4 loops, and posters here
@@ -92,4 +117,7 @@ This repository is a **fork-ready documentation and showcase kit** built for Unr
 | `npm run dev` | Start local development server with HMR and dev-mode search fallback |
 | `npm run check` | Run strict Astro + TypeScript diagnostics (`astro check`) |
 | `npm run build` | Build static HTML in `dist/` and generate the offline Pagefind search index |
+| `npm run template:cleared` | Show only your own site, without the examples |
+| `npm run template:example` | Show the example site again |
+| `npm run verify` | Check content, types and build in one go |
 | `npm run preview` | Preview the production `dist/` bundle locally, including Pagefind search |

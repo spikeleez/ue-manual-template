@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { contentRoot } from './config/mode';
 
 /**
  * Documentation Content Collection (`src/content/docs/**\/*.{md,mdx}`)
@@ -9,7 +10,7 @@ import { z } from 'astro/zod';
  * indexed by Pagefind for instant offline search.
  */
 const docs = defineCollection({
-  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/docs' }),
+  loader: glob({ pattern: '**/*.{md,mdx}', base: `./${contentRoot}/docs` }),
   schema: z.object({
     title: z.string(),
     description: z.string(),
@@ -41,7 +42,7 @@ const docs = defineCollection({
  * Publish Unreal Engine / Unity plugin version updates cleanly.
  */
 const changelog = defineCollection({
-  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/changelog' }),
+  loader: glob({ pattern: '**/*.{md,mdx}', base: `./${contentRoot}/changelog` }),
   schema: z.object({
     version: z.string(),
     title: z.string(),

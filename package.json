@@ -1,6 +1,6 @@
 {
   "name": "ue-manual-template",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Modular, high-craft documentation and showcase template kit for Unreal Engine, Unity, and game-dev plugins — built for GitHub Pages.",
   "type": "module",
   "private": false,
@@ -10,7 +10,13 @@
     "build": "astro build && pagefind --site dist",
     "preview": "astro preview",
     "check": "astro check",
-    "astro": "astro"
+    "astro": "astro",
+    "template": "node scripts/template.mjs",
+    "template:cleared": "node scripts/template.mjs cleared",
+    "template:example": "node scripts/template.mjs example",
+    "template:remove-examples": "node scripts/template.mjs remove-examples",
+    "docs:check": "node scripts/check-docs.mjs",
+    "verify": "npm run docs:check && npm run check && npm run build"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.5.1",

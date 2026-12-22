@@ -1,0 +1,23 @@
+---
+version: '2.3.0'
+title: 'A clean start'
+date: 2026-12-21
+engineVersions: ['UE 5.3', 'UE 5.4', 'UE 5.5']
+tag: 'feature'
+summary: 'One command clears every example from the site, a shared plan guides coding assistants through your documentation, and no animation gets in the way of a click.'
+changes:
+  - type: added
+    text: 'Two modes: `npm run template:cleared` shows only your own site, `npm run template:example` brings the examples back.'
+  - type: added
+    text: '`DOCS_PLAN.md`, page templates and a phase-by-phase workflow in `AGENTS.md` for writing docs with an AI assistant.'
+  - type: added
+    text: '`npm run docs:check` finds placeholders, broken links, missing files and blocks that would not work.'
+  - type: added
+    text: 'A home page that fills itself from your configuration and pages.'
+  - type: changed
+    text: 'The examples moved to `examples/`. Components import the configuration from `@config/site`, and `entryHref` is optional.'
+  - type: changed
+    text: 'Search, drawers and blocks that change size animate both ways and can be interrupted at any moment.'
+  - type: fixed
+    text: 'Clicks made during a page or theme transition are no longer lost.'
+---

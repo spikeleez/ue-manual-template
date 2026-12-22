@@ -46,15 +46,21 @@ Works effortlessly in **two modes** from the same codebase:
    ```
    Open `http://localhost:4321` — search, dark/light toggle, multi-plugin hub, particles, motion, and all MDX components work live.
 
-3. **Customize in 4 places:**
+3. **Start clean:**
+   ```bash
+   npm run template:cleared
+   ```
+   The examples leave the site and yours begins empty. Nothing is deleted: `npm run template:example` brings them back.
+
+4. **Customize in 4 places:**
    - **Site metadata, manuals (1 or many), nav, announcement & toggles:** `src/config/site.config.ts`
    - **Brand colors, surfaces & typography:** `src/styles/tokens.css`
    - **Documentation & release notes:** `src/content/docs/**/*.mdx` and `src/content/changelog/**/*.mdx`
    - **Screenshots, posters & videos:** `public/media/`
 
-4. **Deploy to GitHub Pages (in your fork):**
+5. **Deploy to GitHub Pages (in your fork):**
    - Enable **Settings → Pages → Build and deployment → Source → GitHub Actions** in your fork.
-   - Copy the ready-to-use workflow snippet from `src/content/docs/guides/github-pages.mdx` into `.github/workflows/deploy.yml` and push to `main`.
+   - Copy the ready-to-use workflow snippet from `examples/content/docs/guides/github-pages.mdx` into `.github/workflows/deploy.yml` and push to `main`.
 
 ---
 
@@ -65,7 +71,32 @@ npm run dev      # Start Astro dev server with HMR
 npm run check    # Run Astro + TypeScript strict diagnostics
 npm run build    # Build static site to dist/ and index with Pagefind
 npm run preview  # Serve production dist/ locally (with live Pagefind search)
+
+npm run template:cleared          # Show only your own site; examples stay on disk
+npm run template:example          # Show the example site again
+npm run template:remove-examples  # Delete the examples for good (asks for --yes)
+npm run docs:check                # Placeholders, broken links, missing files, inert blocks
+npm run verify                    # docs:check + check + build
 ```
+
+---
+
+## Writing Your Docs with an AI Assistant
+
+1. Run `npm run template:cleared`.
+2. Write what you know into part 1 of [`DOCS_PLAN.md`](./DOCS_PLAN.md). Short notes are enough.
+3. Give your assistant this prompt:
+
+```text
+Read AGENTS.md and follow section 5, "Documenting a Plugin", phase by phase.
+The brief is in DOCS_PLAN.md and the source of my plugin is in <folder>.
+Keep DOCS_PLAN.md up to date, take every fact from the source, ask me what you
+cannot find, and stop for my approval after phase 3, before writing pages.
+```
+
+To continue in a new session: *"Read AGENTS.md section 5 and DOCS_PLAN.md, and continue with the next page that is not done."*
+
+The assistant is finished when `npm run verify` passes. It reports leftover placeholders, links to pages that do not exist, missing images and blocks that would not work.
 
 ---
 

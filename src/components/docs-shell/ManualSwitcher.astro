@@ -1,7 +1,7 @@
 ---
 /** Expands in place to list every registered manual. Hidden for a single manual. */
-import { siteConfig } from '@config/site.config';
-import { getDocCounts } from '@utils/docs';
+import { siteConfig } from '@config/site';
+import { getDocCounts, getManualHref } from '@utils/docs';
 import { withBase } from '@utils/url';
 import Icon from '@components/core/Icon.astro';
 
@@ -12,6 +12,9 @@ interface Props {
 const { manualId } = Astro.props;
 const active = siteConfig.manuals.find((m) => m.id === manualId);
 const counts = await getDocCounts();
+const manuals = await Promise.all(
+  siteConfig.manuals.map(async (manual) => ({ ...manual, href: await getManualHref(manual) }))
+);
 const plural = (n: number) => `${n} ${n === 1 ? 'doc' : 'docs'}`;
 ---
 
@@ -29,10 +32,10 @@ const plural = (n: number) => `${n} ${n === 1 ? 'doc' : 'docs'}`;
   <div class="switcher-panel">
     <ul>
       {
-        siteConfig.manuals.map((manual) => (
+        manuals.map((manual) => (
           <li>
             <a
-              href={withBase(manual.entryHref)}
+              href={withBase(manual.href)}
               data-accent={manual.accent ?? siteConfig.theme.accent}
               aria-current={manual.id === active?.id ? 'true' : undefined}
             >

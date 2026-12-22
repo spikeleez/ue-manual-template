@@ -8,7 +8,8 @@
  */
 import { getCollection } from 'astro:content';
 import BaseLayout from '@layouts/BaseLayout.astro';
-import { siteConfig, type AccentPreset } from '@config/site.config';
+import { siteConfig, type AccentPreset } from '@config/site';
+import { configPath } from '@config/mode';
 import { docHref, docSourcePath, getDocManualId, getEditUrl } from '@utils/docs';
 import { withBase } from '@utils/url';
 
@@ -20,7 +21,7 @@ const { manuals, announcement, engine, theme } = siteConfig;
 const repo = engine.repositoryUrl?.replace(/\/+$/, '');
 const configUrl = engine.editDocsBaseUrl
   ?.replace(/\/+$/, '')
-  .replace(/src\/content\/docs$/, 'src/config/site.config.ts');
+  .replace(/(?:src|examples)\/content\/docs$/, configPath);
 
 const docs = await getCollection('docs');
 const drafts = docs.filter((doc) => doc.data.draft);
@@ -100,7 +101,7 @@ const currentAccent = announcement?.accent ?? theme.accent;
           </div>
           <div class="code-window">
             <div class="code-head">
-              <span class="code-title">src/config/site.config.ts</span>
+              <span class="code-title">{configPath}</span>
               <button type="button" class="copy-btn" data-copy-output="banner-output">Copy</button>
             </div>
             <pre tabindex="0"><code id="banner-output"></code></pre>

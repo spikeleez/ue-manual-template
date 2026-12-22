@@ -20,7 +20,7 @@ Click the image below to open the keyboard-accessible fullscreen Lightbox (`ESC`
 
 <ScreenshotFrame
   client:visible
-  src="/media/demo-viewport-lit.jpg"
+  src="/examples/demo-viewport-lit.jpg"
   alt="Unreal Engine 5 Lit Atrium Viewport"
   windowTitle="UE 5.5 — Level Viewport (Lit Mode)"
   caption="Click anywhere on the viewport frame to inspect full resolution in the Lightbox."
@@ -31,7 +31,7 @@ import ScreenshotFrame from '@components/media/ScreenshotFrame';
 
 <ScreenshotFrame
   client:visible
-  src="/media/demo-viewport-lit.jpg"
+  src="/examples/demo-viewport-lit.jpg"
   alt="Unreal Engine 5 Lit Atrium Viewport"
   windowTitle="UE 5.5 — Level Viewport (Lit Mode)"
   caption="Click to inspect full resolution."
@@ -44,8 +44,8 @@ Ideal for rendering plugins, post-process shaders, LOD optimizers, procedural fo
 
 <ImageCompare
   client:visible
-  beforeSrc="/media/demo-viewport-clay.jpg"
-  afterSrc="/media/demo-viewport-lit.jpg"
+  beforeSrc="/examples/demo-viewport-clay.jpg"
+  afterSrc="/examples/demo-viewport-lit.jpg"
   beforeLabel="Clay Wireframe"
   afterLabel="Lit Global Illumination"
   windowTitle="Render Pass Comparison"
@@ -57,8 +57,8 @@ import ImageCompare from '@components/media/ImageCompare';
 
 <ImageCompare
   client:visible
-  beforeSrc="/media/demo-viewport-clay.jpg"
-  afterSrc="/media/demo-viewport-lit.jpg"
+  beforeSrc="/examples/demo-viewport-clay.jpg"
+  afterSrc="/examples/demo-viewport-lit.jpg"
   beforeLabel="Clay Wireframe"
   afterLabel="Lit Global Illumination"
   windowTitle="Render Pass Comparison"
@@ -74,17 +74,17 @@ Click any tile to launch a multi-slide Lightbox with `Previous` / `Next` buttons
   columns={3}
   items={[
     {
-      src: '/media/demo-viewport-lit.jpg',
+      src: '/examples/demo-viewport-lit.jpg',
       alt: 'Real-time volumetric lighting pass',
       caption: 'Final Lit GI Pass — Real-time skylight bounce',
     },
     {
-      src: '/media/demo-viewport-clay.jpg',
+      src: '/examples/demo-viewport-clay.jpg',
       alt: 'Clay wireframe buffer visualization',
       caption: 'Clay Wireframe — Topology & proxy geometry view',
     },
     {
-      src: '/media/demo-material-sphere.jpg',
+      src: '/examples/demo-material-sphere.jpg',
       alt: 'Procedural carbon and anodized bronze shader preview',
       caption: 'Material Lookdev — Anodized bronze & carbon weave',
     },
@@ -101,10 +101,10 @@ Click any tile to launch a multi-slide Lightbox with `Previous` / `Next` buttons
 <VideoShowcase
   client:visible
   youtubeId="dQw4w9WgXcQ"
-  poster="/media/demo-material-sphere.jpg"
+  poster="/examples/demo-material-sphere.jpg"
   title="Material Pipeline Walkthrough (Privacy Facade Demo)"
   windowTitle="VideoShowcase — Click-to-Load Facade"
-  caption="Zero YouTube iframes or cookies are loaded until the user clicks Play. Pass src='/media/clip.mp4' for local videos."
+  caption="Zero YouTube iframes or cookies are loaded until the user clicks Play. Use the src prop for local videos."
 />
 
 ```mdx

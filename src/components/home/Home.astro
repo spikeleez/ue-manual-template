@@ -1,0 +1,175 @@
+---
+/**
+ * Your home page. It fills itself from `site.config.ts` and the pages you publish, so it is
+ * complete without editing. `examples/Home.astro` shows a richer one to borrow from.
+ */
+import { getCollection } from 'astro:content';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { siteConfig } from '@config/site';
+import EngineCompat from '@components/docs/EngineCompat.astro';
+import FeatureCard from '@components/docs/FeatureCard.astro';
+import ParticleField from '@components/fx/ParticleField';
+import ManualCard from '@components/hub/ManualCard.astro';
+import { getDocCounts, getDocsNavigation, getManualHref } from '@utils/docs';
+import { isHubMode } from '@utils/nav';
+import { withBase } from '@utils/url';
+
+const { site, engine, manuals, features } = siteConfig;
+const docCounts = await getDocCounts();
+const { groups, flat } = await getDocsNavigation(isHubMode ? undefined : manuals[0]?.id);
+const hasReleases = (await getCollection('changelog')).length > 0;
+const start = isHubMode ? '/hub' : manuals[0] ? await getManualHref(manuals[0]) : '/docs';
+const primary = { label: isHubMode ? `Explore ${site.hubLabel}` : 'Read the manual', href: start };
+const cover = manuals[0]?.coverImage;
+---
+
+<BaseLayout version={site.badge} cta={flat.length > 0 ? primary : undefined}>
+  <section class="hero" data-tilt-zone>
+    {
+      features.particles && (
+        <div class="hero-fx">
+          <ParticleField client:idle preset="dust" density={26} speed={0.6} opacity={0.4} interactive={false} />
+        </div>
+      )
+    }
+    <div class:list={['container', 'hero-grid', { solo: !cover }]}>
+      <div data-enter data-recede="0.1">
+        <p class="eyebrow">{engine.name}</p>
+        <h1>{site.name}</h1>
+        <p class="lead">{site.tagline}</p>
+        {
+          flat.length > 0 && (
+            <div class="hero-actions">
+              <a href={withBase(primary.href)} class="btn btn-primary">{primary.label}</a>
+              {hasReleases && <a href={withBase('/changelog')} class="btn btn-secondary">Changelog</a>}
+            </div>
+          )
+        }
+        {engine.versions.length > 0 && <EngineCompat />}
+      </div>
+      {
+        cover && (
+          <div data-enter data-recede="0.04">
+            <div class="frame" data-tilt="6" data-weight="0.2">
+              <img src={withBase(cover)} alt="" fetchpriority="high" />
+            </div>
+          </div>
+        )
+      }
+    </div>
+  </section>
+
+  {
+    isHubMode && (
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">{site.hubLabel}</p>
+              <h2>Pick a manual</h2>
+            </div>
+          </div>
+          <div class="manual-row">
+            {manuals.map((manual) => <ManualCard manual={manual} docCount={docCounts[manual.id]} />)}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    !isHubMode &&
+      groups.map((group) => (
+        <section class="section">
+          <div class="container">
+            <div class="section-head">
+              <div>
+                <h2>{group.label}</h2>
+              </div>
+            </div>
+            <div class="card-grid">
+              {group.items.map((item) => (
+                <FeatureCard title={item.title} description={item.description} href={item.slug} />
+              ))}
+            </div>
+          </div>
+        </section>
+      ))
+  }
+
+  {
+    flat.length === 0 && (
+      <section class="section">
+        <div class="container">
+          <div class="surface-card empty">
+            <h2>Nothing published yet</h2>
+            {import.meta.env.DEV ? (
+              <p>
+                This is your clean start. Fill in <code class="inline-code">DOCS_PLAN.md</code>, or ask your
+                coding assistant to: “Read AGENTS.md and start the documentation of my plugin”.
+              </p>
+            ) : (
+              <p>The documentation is on its way.</p>
+            )}
+          </div>
+        </div>
+      </section>
+    )
+  }
+</BaseLayout>
+
+<style>
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(48px, 7vw, 96px);
+  }
+  .hero-fx {
+    position: absolute;
+    inset: 0;
+  }
+  .hero-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+    align-items: center;
+    gap: clamp(32px, 4vw, 52px);
+  }
+  .solo {
+    grid-template-columns: minmax(0, 760px);
+  }
+  .hero h1 {
+    font-size: var(--text-hero);
+    line-height: 1.09;
+    letter-spacing: -0.034em;
+  }
+  .hero .lead {
+    margin-top: 18px;
+    max-width: 54ch;
+    font-size: var(--text-lg);
+    line-height: 1.625;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-block: 26px;
+  }
+  .manual-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 20px;
+  }
+  .empty h2 {
+    font-size: var(--text-xl);
+  }
+  .empty p {
+    margin-top: 8px;
+    color: var(--text-secondary);
+  }
+  @media (max-width: 960px) {
+    .hero-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

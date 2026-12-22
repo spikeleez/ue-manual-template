@@ -1,0 +1,384 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { siteConfig } from '@config/site';
+import { getDocCounts, getManualHref } from '@utils/docs';
+import { isHubMode } from '@utils/nav';
+import { withBase } from '@utils/url';
+import CodeTabs from '@components/docs/CodeTabs';
+import EngineCompat from '@components/docs/EngineCompat.astro';
+import FeatureCard from '@components/docs/FeatureCard.astro';
+import ParticleField from '@components/fx/ParticleField';
+import ManualCard from '@components/hub/ManualCard.astro';
+import ImageCompare from '@components/media/ImageCompare';
+import ScreenshotFrame from '@components/media/ScreenshotFrame';
+
+const { site, manuals, features } = siteConfig;
+const docCounts = await getDocCounts();
+const manualHref = manuals[0] ? await getManualHref(manuals[0]) : '/docs';
+const primary = isHubMode
+  ? { label: `Explore ${site.hubLabel}`, href: '/hub' }
+  : { label: 'Read the manual', href: manualHref };
+
+const visualBlocks = [
+  {
+    eyebrow: 'RenderPassViewer',
+    title: 'Flip through render buffers',
+    description: 'Final lit, clay, shader complexity or LODs in one viewport, with fullscreen inspection.',
+    href: '/docs/components/ue-interactive-blocks#3-multi-pass-buffer-switcher-renderpassviewer',
+  },
+  {
+    eyebrow: 'ImageHotspots',
+    title: 'Pin notes to the viewport',
+    description: 'Numbered pins explain a panel or a scene without arrows baked into the screenshot.',
+    href: '/docs/components/ue-interactive-blocks#2-annotated-viewport-hotspots-imagehotspots',
+  },
+  {
+    eyebrow: 'BlueprintGraph',
+    title: 'Paste real Blueprint graphs',
+    description: 'Ctrl+C in Unreal, save the text, and readers can pan, zoom and copy it back.',
+    href: '/docs/components/ue-interactive-blocks',
+  },
+];
+
+const modules = [
+  {
+    eyebrow: 'Hub',
+    title: 'One manual or many',
+    description: 'Register a second plugin and the catalog, manual switcher and per-manual accents turn on.',
+    href: '/docs/configuration',
+  },
+  {
+    eyebrow: 'UE blocks',
+    title: 'Nodes, CVars and benchmarks',
+    description: 'Blueprint nodes, searchable console variables, GPU charts, module trees and hotkeys.',
+    href: '/docs/components/ue-interactive-blocks',
+  },
+  {
+    eyebrow: 'Code',
+    title: 'IDE-style code windows',
+    description: 'C++, HLSL, INI and C# with filenames, line numbers, highlights, diffs and copy.',
+    href: '/docs/components/gamedev-blocks',
+  },
+  {
+    eyebrow: 'Keyboard',
+    title: 'Navigate without the mouse',
+    description: 'Ctrl+K searches every manual. G then a letter jumps between sections of the site.',
+    href: '/docs/configuration',
+  },
+  {
+    eyebrow: 'Theming',
+    title: 'One file of design tokens',
+    description: 'Dark, light and four accents. Add your brand color in tokens.css and everything follows.',
+    href: '/docs/guides/theming',
+  },
+  {
+    eyebrow: 'Deploy',
+    title: 'Push to publish',
+    description: 'Copy one ready-made workflow into your fork and every push goes live on GitHub Pages.',
+    href: '/docs/guides/github-pages',
+  },
+];
+
+const quickstart = [
+  {
+    label: 'Fork & run',
+    language: 'bash',
+    filename: 'terminal',
+    code: `# Use this template on GitHub, then clone your copy
+git clone https://github.com/<your-user>/<your-docs>.git
+cd <your-docs>
+
+npm install
+npm run dev`,
+  },
+  {
+    label: 'Configure',
+    language: 'ts',
+    filename: 'src/config/site.config.ts',
+    code: `export const siteConfig: SiteConfig = {
+  site: { name: 'LumenForge', mark: 'LF', badge: 'v2.0.0' },
+  theme: { defaultMode: 'dark', accent: 'cobalt' },
+  manuals: [
+    { id: 'main', name: 'LumenForge GI', entryHref: '/docs/install' },
+  ],
+};`,
+  },
+  {
+    label: 'Write',
+    language: 'text',
+    filename: 'src/content/docs/install.mdx',
+    code: `---
+title: Install LumenForge
+description: Add the plugin to an Unreal Engine 5.4+ project.
+section: getting-started
+order: 1
+---
+
+Copy the plugin into \`Plugins/\` and regenerate project files.`,
+  },
+];
+---
+
+<BaseLayout version={site.badge} cta={primary}>
+  <section class="hero" data-tilt-zone>
+    {
+      features.particles && (
+        <div class="hero-fx">
+          <ParticleField client:idle preset="dust" density={26} speed={0.6} opacity={0.4} interactive={false} />
+        </div>
+      )
+    }
+    <div class="container hero-grid">
+      <div data-enter data-recede="0.1">
+        <p class="eyebrow">{siteConfig.engine.name} documentation kit</p>
+        <h1>Studio-grade documentation for game-dev plugins.</h1>
+        <p class="lead">
+          Fork it, write MDX, push to GitHub Pages. Show shaders, Blueprints, console variables and
+          benchmarks the way your users see them in the editor.
+        </p>
+        <div class="hero-actions">
+          <a href={withBase(primary.href)} class="btn btn-primary">{primary.label}</a>
+          {isHubMode && <a href={withBase(manualHref)} class="btn btn-secondary">Read the manual</a>}
+          <a href={withBase('/docs/components/ue-interactive-blocks')} class="btn btn-ghost">UE blocks →</a>
+        </div>
+        <EngineCompat />
+      </div>
+      <div data-enter data-recede="0.04">
+        <div class="hero-stage" data-tilt="6" data-tilt-plain data-weight="0.2">
+          <ScreenshotFrame
+            client:load
+            priority
+            tilt={false}
+            src="/examples/demo-viewport-lit.jpg"
+            alt="Unreal Engine viewport showing a lit concrete atrium"
+            windowTitle="Viewport · Perspective · Lit"
+            meta="1.14 ms GPU"
+          />
+          <div class="satellite satellite-node" aria-hidden="true" data-z="70">
+            <strong>Apply Volumetric Preset</strong>
+            <span><i></i>Blend Time <code>0.35</code></span>
+          </div>
+          <div class="satellite satellite-cvar" aria-hidden="true" data-z="110">
+            <code><b>r.MyPlugin.Quality</b> 3</code>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Interactive visual documentation</p>
+          <h2>Show the pass, not a paragraph about it.</h2>
+        </div>
+        <p class="section-hint">Drag the handle, or focus it and press ← / →</p>
+      </div>
+      <div class="visual-grid">
+        <ImageCompare
+          client:visible
+          beforeSrc="/examples/demo-viewport-clay.jpg"
+          afterSrc="/examples/demo-viewport-lit.jpg"
+          beforeAlt="Clay pass of the atrium"
+          afterAlt="Final lit pass of the atrium"
+          beforeLabel="Clay pass"
+          afterLabel="Final lit"
+          windowTitle="Render pass comparison"
+        />
+        <div class="card-grid visual-list">
+          {visualBlocks.map((block) => <FeatureCard {...block} />)}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Modular architecture</p>
+          <h2>Keep what your plugin needs, delete the rest.</h2>
+        </div>
+      </div>
+      <div class="card-grid">
+        {modules.map((mod) => <FeatureCard {...mod} />)}
+      </div>
+    </div>
+  </section>
+
+  {
+    isHubMode && (
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">{site.hubLabel}</p>
+              <h2>Every plugin you ship, in one place.</h2>
+            </div>
+            <a href={withBase('/hub')} class="text-link">
+              View all manuals →
+            </a>
+          </div>
+          <div class="manual-row">
+            {manuals.slice(0, 3).map((manual) => (
+              <ManualCard manual={manual} docCount={docCounts[manual.id]} />
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="section">
+    <div class="container start-grid">
+      <div>
+        <p class="eyebrow">Quickstart</p>
+        <h2>From fork to a live manual.</h2>
+        <p class="lead">
+          Three files matter: the site config, your MDX pages and the design tokens. The repository
+          also ships an <code class="inline-code">AGENTS.md</code>, so coding assistants follow the same rules
+          you do.
+        </p>
+        <div class="hero-actions">
+          <a href={withBase('/docs/getting-started')} class="btn btn-primary">Getting started</a>
+          <a href={withBase('/docs/guides/github-pages')} class="btn btn-secondary">Deployment guide</a>
+        </div>
+      </div>
+      <CodeTabs client:visible items={quickstart} />
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(36px, 5vw, 64px);
+  }
+  .hero-fx {
+    position: absolute;
+    inset: 0;
+  }
+  .hero-stage {
+    position: relative;
+    transform-style: preserve-3d;
+  }
+  /* Small panels hovering in front of the viewport: they shift as the stage turns */
+  .satellite {
+    position: absolute;
+    display: grid;
+    gap: 6px;
+    padding: 11px 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-float);
+    font-size: var(--text-xs);
+    line-height: 18px;
+    pointer-events: none;
+  }
+  .satellite-node {
+    left: -22px;
+    bottom: 34px;
+    border-top: 3px solid var(--status-info);
+  }
+  .satellite-node span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--text-secondary);
+  }
+  .satellite-node i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--status-tip);
+  }
+  .satellite-cvar {
+    right: -16px;
+    top: 74px;
+  }
+  .satellite-cvar b {
+    font-weight: 500;
+    color: var(--accent-text);
+  }
+  @media (max-width: 640px) {
+    .satellite {
+      display: none;
+    }
+  }
+  .visual-grid > :global(astro-island) {
+    display: grid;
+  }
+  .hero-grid,
+  .start-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+    align-items: center;
+    gap: clamp(32px, 4vw, 52px);
+  }
+  .hero h1 {
+    font-size: var(--text-hero);
+    line-height: 1.09;
+    letter-spacing: -0.034em;
+  }
+  .hero .lead {
+    margin-top: 18px;
+    max-width: 54ch;
+    font-size: var(--text-lg);
+    line-height: 1.625;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-block: 26px;
+  }
+  .start-grid .lead {
+    margin-top: 12px;
+  }
+  .start-grid .hero-actions {
+    margin-bottom: 0;
+  }
+  .visual-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr);
+    gap: 20px;
+  }
+  .visual-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .start-grid > :global(astro-island) {
+    display: block;
+    min-width: 0;
+  }
+  .manual-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 20px;
+  }
+  .text-link {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--accent-text);
+  }
+  .text-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  @media (max-width: 1100px) {
+    .hero-grid,
+    .start-grid,
+    .visual-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 520px) {
+    .hero-actions .btn {
+      flex: 1 1 100%;
+      padding-block: 12px;
+    }
+  }
+</style>

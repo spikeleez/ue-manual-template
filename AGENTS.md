@@ -1,6 +1,8 @@
 # AGENTS.md — AI Assistant Guide for `ue-manual-template`
 
 > **Purpose:** This file standardizes how AI coding assistants (Antigravity, Claude, Codex, Cursor, Copilot, etc.) build and maintain documentation sites forked from **UE Manual Template**. Read this file before modifying layouts, styles, configuration, or writing new documentation pages.
+>
+> **Asked to document a plugin?** Go to [section 5](#5-documenting-a-plugin-the-workflow) and follow its phases with `DOCS_PLAN.md`.
 
 ---
 
@@ -13,7 +15,7 @@ It supports two first-class modes from the exact same codebase:
 2. **Multi-Plugin Documentation Hub Mode:** Add **2+ entries** in `siteConfig.manuals`. The site automatically enables the filterable `/hub` catalog, scoped sidebars per manual, Prev/Next pagination per manual, and optional per-manual accent colors (`amber`, `cobalt`, `emerald`, `crimson`, `custom`).
 
 ### Non-Negotiable Principles
-- **No Hardcoding:** Never hardcode plugin names, repo URLs, engine versions, or navigation items inside layouts or components. Always read from `src/config/site.config.ts` or frontmatter.
+- **No Hardcoding:** Never hardcode plugin names, repo URLs, engine versions, or navigation items inside layouts or components. Always read from `@config/site` or frontmatter.
 - **No Utility-Framework Lock-In:** This project uses **layered Vanilla CSS** (`@layer reset, tokens, base, layout, prose, components, motion, utilities;`) with semantic CSS Custom Properties in `src/styles/tokens.css`. **Do NOT install Tailwind CSS** unless the user explicitly asks for it.
 - **Studio-Grade Restraint:**
   - Typography is **Inter** for **everything in the UI, headings, labels, badges, tables, and body text** (with OpenType features `cv02`, `cv03`, `cv04`, `cv11`), and **JetBrains Mono** **exclusively for code** (`<pre>`, `<code>`, `<kbd>`, C++/HLSL signatures, file paths, and API symbols). Never apply `font-mono` / `.mono` to regular UI headings, eyebrows, or buttons.
@@ -29,10 +31,17 @@ It supports two first-class modes from the exact same codebase:
 ## 2. Repository Map
 
 ```text
+├── template.json                    # Active mode: `example` or `cleared` (section 5)
+├── DOCS_PLAN.md                     # Brief, facts, page list and progress of the user's docs
+├── templates/pages/                 # Page templates for the user's docs
+├── examples/                        # The example site: config, home, docs, changelog. Reference only
+├── scripts/                         # `template.mjs` (modes), `check-docs.mjs` (`npm run docs:check`)
 ├── AGENTS.md                        # You are here — AI architecture & standards contract
 ├── astro.config.mjs                 # Auto GitHub Pages site/base + Shiki IDE code transformer
 ├── src/
-│   ├── config/site.config.ts        # Single source of truth: branding, manuals[], nav, features
+│   ├── config/site.config.ts        # The user's site: branding, manuals[], nav, features
+│   ├── config/types.ts              # Every option of `site.config.ts`, documented
+│   ├── config/site.ts               # Config of the active mode. Components import `@config/site`
 │   ├── config/motion.ts             # Spatial motion tuning: weight per selector, spring physics
 │   ├── config/icons.ts              # Stroke icon paths used by the shell (`IconName`)
 │   ├── content.config.ts            # Zod schemas for `docs` and `changelog` collections
@@ -42,13 +51,14 @@ It supports two first-class modes from the exact same codebase:
 │   │   └── docs.ts                  # Manual-scoped sidebar builder & prev/next pagination
 │   ├── scripts/motion.ts            # Spatial motion engine: weight, reveal, tilt, parallax, float
 │   ├── scripts/glide.ts             # Gliding highlight of `[data-glider]` menus
-│   ├── scripts/transition.ts        # Same-page view transitions (theme switch, hub filter)
+│   ├── scripts/transition.ts        # Theme/accent transitions, and clicks made during any transition
+│   ├── scripts/rearrange.ts         # Interruptible gliding of filtered lists
 │   ├── scripts/shell.ts             # Theme, accent, drawers, copy buttons, shortcuts, smooth scroll
 │   ├── layouts/
 │   │   ├── BaseLayout.astro         # HTML shell: command rail, workspace bar, mobile bar, theme boot
 │   │   └── DocsLayout.astro         # Docs shell: manual switcher, sidebar, prose, page inspector
 │   ├── pages/
-│   │   ├── index.astro              # Modular landing showcase (freely editable/removable)
+│   │   ├── index.astro              # Picks `components/home/Home.astro` or `examples/Home.astro`
 │   │   ├── hub.astro                # Multi-plugin Documentation Hub directory
 │   │   ├── docs/index.astro         # Auto-discovered docs overview
 │   │   ├── docs/[...slug].astro     # Static dynamic route for all MDX docs
@@ -70,6 +80,7 @@ It supports two first-class modes from the exact same codebase:
 │   └── components/                  # See Component Inventory below
 ├── public/
 │   ├── blueprints/                  # Raw UE Blueprint clipboard files for BlueprintGraph
+│   ├── examples/                    # Media of the example site (not published in `cleared`)
 │   ├── media/                       # Screenshots, posters, local .mp4/.webm viewport loops
 │   ├── vendor/bue-render/           # Bundled MIT blueprintUE renderer assets
 │   ├── favicon.svg
@@ -148,32 +159,77 @@ All Markdown/MDX fenced code blocks use **Shiki** (`one-dark-pro` in dark mode, 
 
 ---
 
-## 5. How to Build a User's Plugin Site on Top of This Template
+## 5. Documenting a Plugin: the Workflow
 
-When a user forks this repo and asks you to build documentation for their plugin(s):
+Follow these phases in order when someone asks you to document a plugin with this kit. `DOCS_PLAN.md` is the shared memory: read it first, keep it current, and continue from it when a session starts again.
 
-1. **Update `src/config/site.config.ts` first:**
-   - Set `site.name`, `site.mark`, `site.hubLabel`, `site.tagline`, `site.description`, `site.lang` (e.g. `'pt-BR'` or `'en'`).
-   - Update `engine` (`name`, `versions`, `platforms`, `repositoryUrl`, `editDocsBaseUrl`).
-   - Configure `manuals[]`:
-     - **Single plugin:** Replace the 3 sample entries with 1 entry for the user's plugin (`id: 'main'`).
-     - **Multi-plugin Hub:** Add one entry per plugin, each with its own `id`, `category`, `version`, `engineVersions`, `entryHref`, and optional `accent`.
-   - Edit `nav` (each entry needs an `icon`), `footer`, and optionally `announcement`. Set `features.devConsole: false` to drop `/dev`.
-   - Adjust `theme.accent` (`amber`, `cobalt`, `emerald`, `crimson`, or `custom` in `src/styles/tokens.css`).
-2. **Clean out starter sample docs:**
-   - Replace/remove starter pages under `src/content/docs/` (`samples/*`, `components/*`, etc.) once the user's real docs are authored.
-   - Replace demo captures in `public/media/` with the user's real screenshots/videos.
-3. **Author rich MDX documentation:**
-   - Every doc needs valid frontmatter matching `src/content.config.ts` (`title`, `description`, `manual`, `section`, `order`).
-   - Pick the right visual components for the plugin domain:
-     - **Rendering / Shaders / Lighting:** `ImageCompare`, `RenderPassViewer`, `PerfChart`, `CVarTable`, HLSL code blocks.
-     - **World Building / Foliage / Procedural:** `ImageHotspots`, `BlueprintNode`, `ShortcutBar`, `VideoShowcase` (`ambientLoop={true}`).
-     - **C++ Systems / Networking / AI:** `CodeTabs`, `ParamTable`, `FileTree`, `BlueprintNode`, `Callout`, `Accordion`.
-4. **Customize `src/pages/index.astro`:**
-   - Keep the modular section rhythm (Hero -> Visual Showcase -> Capabilities/Hub -> Quickstart), adapting copy and visuals to the user's plugin/studio.
-5. **Always Verify Before Finishing:**
-   ```bash
-   npm run check   # Must pass with 0 errors
-   npm run build   # Builds static HTML + Pagefind search index in dist/
-   ```
-   Also verify no internal link or image path bypasses `withBase()` when deploying to a GitHub Pages subpath.
+### The two modes
+
+| Mode | What the site shows | Where it comes from |
+| --- | --- | --- |
+| `example` | The showcase of the kit | `examples/` and `public/examples/` |
+| `cleared` | Only the user's own site | `src/config/site.config.ts` and `src/content/` |
+
+`template.json` holds the mode. **Never write the user's content into `examples/`, never copy example text into the user's pages, never delete `examples/` to "clean up".** In `cleared` mode it is not published, and it stays the best reference for how a block is used.
+
+### Rules for the content
+- **Facts come from the source.** Names, types, defaults, signatures, CVars, versions and numbers are copied from code, config, the user's notes or their answers. If you cannot find something, write it into part 2 of the plan as a question. Never guess, and never publish a guess marked as one.
+- **No invented numbers.** `PerfChart` needs measurements with hardware, resolution, scene and build. Without them, describe what drives the cost.
+- **No invented media.** Missing captures go into part 4 of the plan. Do not use example images, stock images or empty frames in their place.
+- **Write for the reader:** one page answers one question. The result first, then the steps. Short sentences, the exact names shown in the editor, no marketing words.
+- **Language:** write in the language of the brief and set `site.lang`. File names stay in English, lowercase, with hyphens: they become the URL.
+- **Private things stay private:** nothing listed under "Must NOT be published", no credentials, internal hosts, or personal data found in the source.
+
+### Phase 1 — Clear
+1. `npm run template:cleared`. It deletes nothing.
+2. Leave `examples/` in place. Only the user decides on `npm run template:remove-examples`, after the site is finished.
+
+### Phase 2 — Discover
+1. Read part 1 of `DOCS_PLAN.md` and fill what the source answers: `.uplugin` (name, version, modules, platforms), `Source/**/Public/*.h` (`UCLASS`, `UFUNCTION`, `UPROPERTY`), `TAutoConsoleVariable` / `FAutoConsoleVariableRef`, `Config/*.ini`, `Shaders/`, `Content/`, an existing README or changelog. For other engines read the equivalent manifest and public API.
+2. List the facts with their file in part 2.
+3. Ask the user everything that is still open in ONE message.
+
+### Phase 3 — Plan (stop here for approval)
+1. Fill part 3: one row per page, ordered as a newcomer reads. Usual order: overview, installation, quickstart, one page per feature, reference, performance, troubleshooting. A small plugin needs four or five pages, not fifteen.
+2. Choose blocks by what must be shown:
+
+| To show | Use |
+| --- | --- |
+| A visual change, before and after | `ImageCompare`; three or more states: `RenderPassViewer` |
+| Where things are in a panel | `ImageHotspots` |
+| Movement | `VideoShowcase` with `ambientLoop` |
+| A graph the reader can copy | `BlueprintGraph`; a single node: `BlueprintNode` |
+| The same thing in C++, Blueprint, INI | `CodeTabs` |
+| Properties, parameters, pins | `ParamTable`; console variables: `CVarTable` |
+| Folders and modules | `FileTree` |
+| Ordered actions | `Steps` |
+| Hotkeys | `ShortcutBar` |
+| Problems and fixes | `Accordion` |
+| Something that can go wrong | `Callout`, at most two per page |
+
+3. Show the list to the user and **wait for their approval** before writing pages. Tick the box in part 3 when they agree.
+
+### Phase 4 — Set up
+1. Fill `src/config/site.config.ts` until no `TODO` is left. Every option is described in `src/config/types.ts`; `examples/site.config.ts` shows all of them in use. One entry in `manuals` for one plugin, more entries for a hub.
+2. Colors: pick `theme.accent`, or `custom` and edit `src/styles/tokens.css`.
+3. Replace `public/favicon.svg`. Put media in `public/media/` and Blueprint text in `public/blueprints/`.
+4. The home page (`src/components/home/Home.astro`) fills itself from the config and the pages. Edit it only if the user wants more; `examples/Home.astro` is the richer reference.
+
+### Phase 5 — Write, page by page
+For each row of the plan:
+1. Set its status to `writing`. Copy the matching file from `templates/pages/` into `src/content/docs/`.
+2. Write it with facts from part 2. Replace every `TODO`, delete every `GUIDE` comment, and delete the parts you have no content for.
+3. Look up how a block is used in `examples/content/docs/components/`.
+4. Run `npm run docs:check` and fix what it reports for that page.
+5. Set the status to `done`. Then start the next page.
+
+### Phase 6 — Verify and hand over
+```bash
+npm run verify   # docs:check + type check + build. All three must pass.
+```
+Then open the site with `npm run dev` and look at every new page in dark and light and at phone width. Finish with a short report: pages written, questions still open, media still missing, and anything you could not check. Publishing (`git push`, GitHub Pages) needs the user's OK.
+
+### Later changes
+- New page: add a row to part 3, then phase 5 for that row.
+- New release: copy `templates/pages/release.mdx` into `src/content/changelog/`, update `version` in the config, and update the pages it affects.
+- Changes to the kit itself (components, styles, motion) follow sections 1 to 4. Verify them in both modes: `TEMPLATE_MODE=example npm run build` and `TEMPLATE_MODE=cleared npm run build`.

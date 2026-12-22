@@ -1,13 +1,14 @@
 ---
 import type { MarkdownHeading } from 'astro';
 import BaseLayout from './BaseLayout.astro';
-import { siteConfig } from '@config/site.config';
+import { siteConfig } from '@config/site';
 import {
   formatDate,
   getDocManualId,
   getDocsNavigation,
   getEditUrl,
   getManualConfig,
+  getManualHref,
   getPrevNextDocs,
   type DocEntry,
 } from '@utils/docs';
@@ -46,7 +47,7 @@ const markdownSource = JSON.stringify(`# ${doc.data.title}\n\n${doc.data.descrip
 
 const crumbs = [
   ...(isHubMode && manual && manual.name !== siteConfig.site.name
-    ? [{ label: manual.name, href: manual.entryHref }]
+    ? [{ label: manual.name, href: await getManualHref(manual) }]
     : []),
   { label: doc.data.title },
 ];

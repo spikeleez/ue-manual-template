@@ -3,7 +3,7 @@ title: Unreal Engine Interactive Blocks
 description: Interactive Blueprint nodes, annotated viewport hotspots, multi-pass buffer viewers, GPU benchmark charts, searchable CVar inspectors, plugin module trees, hotkeys, and troubleshooting accordions.
 manual: kit
 section: components
-order: 2
+order: 3
 badge: UE Suite
 engineVersions: ['UE 5.3', 'UE 5.4', 'UE 5.5']
 updatedAt: 2026-12-21
@@ -26,7 +26,7 @@ Select nodes inside Unreal Engine, press `Ctrl+C`, and save them to `public/blue
 
 <BlueprintGraph
   client:visible
-  src="/blueprints/apply-volumetric-preset.txt"
+  src="/examples/apply-volumetric-preset.txt"
   title="Event Graph — Apply Volumetric Preset"
   height={420}
   caption="Powered by bundled MIT bue-render. Click 'Copy for UE' to paste directly into Unreal Engine 5, or 'Raw text' to inspect the clipboard text."
@@ -38,7 +38,7 @@ import BlueprintGraph from '@components/docs/BlueprintGraph';
 {/* Mode 1: Self-hosted raw UE clipboard file (recommended for GitHub Pages) */}
 <BlueprintGraph
   client:visible
-  src="/blueprints/apply-volumetric-preset.txt"
+  src="/examples/apply-volumetric-preset.txt"
   title="Event Graph — Apply Volumetric Preset"
   height={420}
 />
@@ -94,7 +94,7 @@ Click numbered pins placed over any editor panel, material graph, or 3D viewport
 
 <ImageHotspots
   client:visible
-  src="/media/demo-viewport-lit.jpg"
+  src="/examples/demo-viewport-lit.jpg"
   alt="Annotated Unreal Engine 5 architectural viewport"
   windowTitle="UE 5.5 Viewport — Interactive Feature Pins"
   hotspots={[
@@ -133,21 +133,21 @@ When a 2-image Before/After slider isn&rsquo;t enough, let users flip across 3+ 
   passes={[
     {
       label: 'Final Lit GI',
-      src: '/media/demo-viewport-lit.jpg',
+      src: '/examples/demo-viewport-lit.jpg',
       alt: 'Final lit global illumination pass',
       meta: '1440p · 60 FPS',
       description: 'Full real-time global illumination, reflections, and volumetric scattering active.',
     },
     {
       label: 'Clay Wireframe',
-      src: '/media/demo-viewport-clay.jpg',
+      src: '/examples/demo-viewport-clay.jpg',
       alt: 'Untextured clay wireframe geometry pass',
       meta: 'Proxy Topology',
       description: 'Neutral ambient occlusion clay visualization for auditing mesh density and louver geometry.',
     },
     {
       label: 'Material Lookdev',
-      src: '/media/demo-material-sphere.jpg',
+      src: '/examples/demo-material-sphere.jpg',
       alt: 'Procedural carbon and bronze material sphere',
       meta: '42 Instructions',
       description: 'Isolated procedural shader calibration on a neutral studio lookdev rig.',

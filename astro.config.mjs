@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import mdx from '@astrojs/mdx';
@@ -210,6 +212,21 @@ const markdownBasePath = {
   },
 };
 
+const templateFile = new URL('./template.json', import.meta.url);
+
+/** `example` shows the showcase in `examples/`, `cleared` your own site. See `src/config/mode.ts`. */
+const templateMode = {
+  name: 'ue-kit-template-mode',
+  hooks: {
+    // `npm run template:*` while the dev server runs: restart it with the other content
+    'astro:config:setup': ({ addWatchFile }) => addWatchFile(templateFile),
+    'astro:build:done': async ({ dir }) => {
+      const mode = process.env.TEMPLATE_MODE || JSON.parse(readFileSync(templateFile, 'utf8')).mode;
+      if (mode !== 'example') await rm(new URL('examples/', dir), { recursive: true, force: true });
+    },
+  },
+};
+
 export default defineConfig({
   site,
   base,
@@ -220,6 +237,7 @@ export default defineConfig({
   integrations: [
     react(),
     mdx(),
+    templateMode,
     sitemap({ filter: (page) => !/\/dev\/?$/.test(page) }),
   ],
   markdown: {

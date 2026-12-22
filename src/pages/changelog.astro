@@ -1,7 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '@layouts/BaseLayout.astro';
-import { siteConfig } from '@config/site.config';
+import { siteConfig } from '@config/site';
 import { formatDate } from '@utils/docs';
 
 const byVersion = (a: string, b: string) => b.localeCompare(a, 'en', { numeric: true });
@@ -35,6 +35,7 @@ const repo = siteConfig.engine.repositoryUrl?.replace(/\/+$/, '');
     <header data-enter>
       <p class="eyebrow">Release history</p>
       <h1>Changelog</h1>
+      {releases.length === 0 && <p class="lead">No release has been published yet.</p>}
     </header>
 
     {

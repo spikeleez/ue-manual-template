@@ -1,4 +1,4 @@
-import { siteConfig, type NavItem } from '@config/site.config';
+import { siteConfig, type NavItem } from '@config/site';
 import { isActivePath } from './url';
 
 /** True when 2+ manuals are registered: enables `/hub` and the Manual Switcher. */

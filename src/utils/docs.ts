@@ -1,5 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { siteConfig, type ManualProjectConfig } from '@config/site.config';
+import { siteConfig, type ManualProjectConfig } from '@config/site';
 
 export type DocEntry = CollectionEntry<'docs'>;
 
@@ -39,10 +39,10 @@ export function getDocManualId(doc: DocEntry): string {
   return siteConfig.manuals[0]?.id ?? 'main';
 }
 
-/** Path of the source file relative to `src/content/docs/`, extension included. */
+/** Path of the source file relative to the `docs` folder, extension included. */
 export function docSourcePath(doc: DocEntry): string {
   const filePath = doc.filePath?.replaceAll('\\', '/');
-  return filePath?.split('src/content/docs/')[1] ?? `${doc.id}.mdx`;
+  return filePath?.split('content/docs/')[1] ?? `${doc.id}.mdx`;
 }
 
 export function getEditUrl(doc: DocEntry): string | undefined {
@@ -134,6 +134,12 @@ export async function getDocsNavigation(manualId?: string): Promise<{
 
   const flat = groups.flatMap((group) => group.items);
   return { groups, flat };
+}
+
+/** Page that opens a manual: the configured one, or the first in its sidebar. */
+export async function getManualHref(manual: ManualProjectConfig): Promise<string> {
+  if (manual.entryHref) return manual.entryHref;
+  return (await getDocsNavigation(manual.id)).flat[0]?.slug ?? '/docs';
 }
 
 /** Number of published pages per manual id. */

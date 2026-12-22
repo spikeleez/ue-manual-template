@@ -362,6 +362,9 @@ export default function SearchModal({ basePath, scopes, activeScope }: SearchMod
           {status === 'error' && (
             <p className="search-empty">The search index could not be loaded. Check your connection and try again.</p>
           )}
+          {status === 'ready' && !term && results.length === 0 && (
+            <p className="search-empty">There are no pages to search yet.</p>
+          )}
           {status === 'ready' && term && results.length === 0 && (
             <p className="search-empty">
               Nothing found for “{term}”{scopeName ? ` in ${scopeName}` : ''}.

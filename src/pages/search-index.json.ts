@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { siteConfig } from '@config/site.config';
+import { siteConfig } from '@config/site';
 import { docHref, getDocManualId, getPublishedDocs } from '@utils/docs';
 import { withBase } from '@utils/url';
 

@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '@layouts/BaseLayout.astro';
-import { siteConfig } from '@config/site.config';
+import { siteConfig } from '@config/site';
 import { getDocsNavigation } from '@utils/docs';
 import { withBase } from '@utils/url';
 
@@ -20,7 +20,13 @@ const manuals = await Promise.all(
     </header>
 
     {
-      manuals.map(({ manual, groups }) => (
+      manuals.every(({ groups }) => groups.length === 0) && (
+        <p class="lead" style="margin-top:12px;">No page has been published yet.</p>
+      )
+    }
+
+    {
+      manuals.filter(({ groups }) => groups.length > 0).map(({ manual, groups }) => (
         <section class="manual" data-accent={manual.accent ?? siteConfig.theme.accent}>
           <div class="manual-title">
             <span class="accent-dot" aria-hidden="true" />
