@@ -192,7 +192,7 @@ export const siteConfig: SiteConfig = {
   site: {
     name: 'UE Manual Kit',
     mark: 'UE',
-    badge: 'v2.1.0',
+    badge: 'v2.1.1',
     hubLabel: 'Asset Vault Hub',
     tagline: 'Studio-grade documentation for game-dev plugins',
     description:
@@ -251,7 +251,7 @@ export const siteConfig: SiteConfig = {
       name: 'UE Manual Kit',
       tagline: 'Core template guide, interactive showcase components, theming tokens, and GitHub Pages deployment.',
       category: 'Core Template',
-      version: '2.1.0',
+      version: '2.1.1',
       status: 'stable',
       engineVersions: ['UE 5.3', 'UE 5.4', 'UE 5.5'],
       entryHref: '/docs/getting-started',

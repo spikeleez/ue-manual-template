@@ -1,15 +1,18 @@
 /**
  * Spatial motion engine
  * ---------------------
- * One animation loop, asleep whenever nothing moves, drives four effects:
- *
  *   weight   scrolling pushes elements; each springs back according to its weight
  *   reveal   elements below the fold rise into place the first time they are seen
  *   tilt     `[data-tilt]` cards turn towards the pointer in 3D
  *   float    `[data-float]` elements hover gently while on screen
  *
- * Each effect owns a different CSS channel, so they stack on one element: weight writes
- * `translate`, tilt writes `transform`, reveal and float are additive animations.
+ * Built to hold the frame rate:
+ * - All four share one loop that sleeps when nothing moves. It writes one `transform` per
+ *   element, on elements that already own a GPU layer, and never reads layout.
+ * - Floating is part of that loop on purpose: a CSS or WAAPI animation on an element whose
+ *   inline style also changes makes the browser restyle it from scratch every frame.
+ * - Layers are created and dropped far outside the screen, never in front of the reader.
+ *
  * Without JavaScript nothing is hidden and nothing moves.
  */
 import { CARD_SPREAD, LEVEL_AMOUNT, MAX_TILT, MOTION_TARGETS, PHYSICS } from '@config/motion';
@@ -19,15 +22,40 @@ const root = document.documentElement;
 const features = new Set((root.dataset.motionFeatures ?? '').split(' '));
 const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
+/** How far outside the screen elements join and leave the simulation, in px */
+const NEAR = 900;
+/** How far below its place an element starts when it is revealed, in px */
+const RISE = 52;
+
 const lerp = (range: readonly [number, number], t: number) => range[0] + (range[1] - range[0]) * t;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 let amount = 0;
+/** Idle hovering belongs to the full level only */
+let floating = false;
+/** Hovering fades in, so a page never starts with a jump */
+let swell = 0;
 
-/* ---- Bodies: elements pushed around by the scroll ----------------------- */
+interface Tilt {
+  /** Largest angle in degrees */
+  max: number;
+  /** Pointer position over the card, -1 to 1 on both axes */
+  px: number;
+  py: number;
+  over: boolean;
+  /** Springs: value and velocity for pitch, yaw and lift */
+  pitch: number;
+  pitchV: number;
+  yaw: number;
+  yawV: number;
+  lift: number;
+  liftV: number;
+}
 
 interface Body {
   el: HTMLElement;
+  /** Reacts to the scroll. Tilting children of a body only tilt. */
+  weighted: boolean;
   give: number;
   stiffness: number;
   damping: number;
@@ -35,20 +63,38 @@ interface Body {
   /** Drift in px and its velocity */
   x: number;
   v: number;
-  /** Drift after the soft limit, as drawn */
+  /** Drift as drawn, after the soft limit and collisions */
   out: number;
-  /** Position in the document, measured when the element becomes active */
-  top: number;
+  /** Waiting below the fold; then the px left to rise */
   hidden: boolean;
+  rise: number;
+  riseDelay: number;
   /** Neighbour above, and how close the two may get */
   above?: Body;
   room: number;
+  /** Resting box in document coordinates, refreshed when the layout changes */
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  tilt?: Tilt;
+  /** Idle hovering: reach in px (0 for none), speed in radians per second, start angle */
+  float: number;
+  floatSpeed: number;
+  floatPhase: number;
+  /** Transform set in the stylesheet, kept while the element moves */
+  base: string;
+  /** Body that carries this one, whose drift makes it lean */
+  carrier?: Body;
+  near: boolean;
+  still: boolean;
 }
 
 const bodies = new Map<Element, Body>();
-const onScreen = new Set<Body>();
-/** `onScreen` from top to bottom, rebuilt when it changes */
-let stack: Body[] | null = null;
+/** Bodies near the screen, from top to bottom */
+let stack: Body[] = [];
+
+/* ---- Collecting --------------------------------------------------------- */
 
 /** Astro leaves <script> and <style> tags between blocks: look past them. */
 function previousBlock(el: Element): Element | null {
@@ -57,29 +103,60 @@ function previousBlock(el: Element): Element | null {
   return node;
 }
 
-function collectBodies() {
-  const found = new Map<HTMLElement, number>();
-  for (const [selector, weight] of MOTION_TARGETS) {
-    document.querySelectorAll<HTMLElement>(selector).forEach((el, index) => {
-      if (found.has(el) || el.closest('[data-still], dialog')) return;
-      const own = Number.parseFloat(el.dataset.weight ?? '');
-      const spread = el.matches('[data-tilt]') ? (((index * 0.618) % 1) - 0.5) * CARD_SPREAD : 0;
-      found.set(el, clamp(Number.isNaN(own) ? weight + spread : own, 0, 1));
-    });
+function closestBody(el: Element): Body | undefined {
+  let node = el.parentElement;
+  while (node) {
+    const body = bodies.get(node);
+    if (body) return body;
+    node = node.parentElement;
   }
-  // Document order, so that a neighbour above is always known first
-  const ordered = [...found].sort(([a], [b]) =>
+  return undefined;
+}
+
+function collect() {
+  const weights = new Map<HTMLElement, number>();
+  const useWeight = features.has('weight') || features.has('reveal');
+  if (useWeight) {
+    for (const [selector, weight] of MOTION_TARGETS) {
+      document.querySelectorAll<HTMLElement>(selector).forEach((el, index) => {
+        if (weights.has(el) || el.closest('[data-still], dialog')) return;
+        const own = Number.parseFloat(el.dataset.weight ?? '');
+        const spread = el.matches('[data-tilt]') ? (((index * 0.618) % 1) - 0.5) * CARD_SPREAD : 0;
+        weights.set(el, clamp(Number.isNaN(own) ? weight + spread : own, 0, 1));
+      });
+    }
+  }
+  const tilting = features.has('tilt')
+    ? [...document.querySelectorAll<HTMLElement>('[data-tilt]')].filter(
+        (el) => !el.closest('[data-still]')
+      )
+    : [];
+
+  const hovering = features.has('float')
+    ? [...document.querySelectorAll<HTMLElement>('[data-float]')].filter(
+        (el) => !el.closest('[data-still]')
+      )
+    : [];
+
+  // Document order: carriers come before what they carry, neighbours from top to bottom
+  const all = [...new Set([...weights.keys(), ...tilting, ...hovering])].sort((a, b) =>
     a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
   );
-  for (const [el, weight] of ordered) {
+  const tiltSet = new Set(tilting);
+  const floatSet = new Set(hovering);
+  let count = 0;
+
+  for (const el of all) {
+    const carrier = closestBody(el);
     // The outermost target carries its children along
-    let parent = el.parentElement;
-    while (parent && !found.has(parent)) parent = parent.parentElement;
-    if (parent) continue;
-    const before = previousBlock(el);
+    const weighted = weights.has(el) && !carrier;
+    if (!weighted && !tiltSet.has(el) && !floatSet.has(el)) continue;
+    const weight = weights.get(el) ?? 1;
     const stiffness = lerp(PHYSICS.stiffness, weight);
+    const before = previousBlock(el);
     bodies.set(el, {
       el,
+      weighted,
       give: lerp(PHYSICS.give, weight),
       stiffness,
       damping: 2 * Math.sqrt(stiffness) * lerp(PHYSICS.damping, weight),
@@ -87,252 +164,137 @@ function collectBodies() {
       x: 0,
       v: 0,
       out: 0,
-      top: 0,
       hidden: false,
-      above: before ? bodies.get(before) : undefined,
+      rise: 0,
+      riseDelay: 0,
+      above: weighted && before ? bodies.get(before) : undefined,
       room: Infinity,
+      left: 0,
+      top: 0,
+      width: 0,
+      height: 0,
+      tilt: tiltSet.has(el)
+        ? { max: 0, px: 0, py: 0, over: false, pitch: 0, pitchV: 0, yaw: 0, yawV: 0, lift: 0, liftV: 0 }
+        : undefined,
+      float: floatSet.has(el) ? (Number.parseFloat(el.dataset.float ?? '') || 8) / 2 : 0,
+      // Out of step with the neighbours
+      floatSpeed: floatSet.has(el) ? 1 + ((count * 0.618) % 1) * 0.45 : 0,
+      floatPhase: floatSet.has(el) ? count++ * 2.4 : 0,
+      base: el.dataset.z ? `translateZ(${Number.parseFloat(el.dataset.z)}px)` : '',
+      carrier,
+      near: false,
+      still: true,
     });
   }
 }
 
-function stepBody(body: Body, scrolled: number, viewport: number, dt: number) {
-  if (scrolled) {
-    // Elements entering the screen lag more than those leaving it: gaps open up
-    // like an accordion in the direction of travel and never collapse.
-    const place = clamp((body.top - scrollY) / viewport, 0, 1);
-    const entering = scrolled > 0 ? place : 1 - place;
-    body.x += scrolled * body.give * (0.5 + entering);
+/* ---- Layout: read once after it changes, never while animating ---------- */
+
+let viewport = 0;
+let maxScroll = 0;
+let dirty = true;
+
+/** Layout offsets ignore transforms, so this is right even while things move. */
+function measure() {
+  dirty = false;
+  viewport = window.innerHeight;
+  maxScroll = Math.max(0, root.scrollHeight - viewport);
+  for (const body of bodies.values()) {
+    let left = 0;
+    let top = 0;
+    for (let node: Element | null = body.el; node instanceof HTMLElement; node = node.offsetParent) {
+      left += node.offsetLeft;
+      top += node.offsetTop;
+    }
+    body.left = left;
+    body.top = top;
+    body.width = body.el.offsetWidth;
+    body.height = body.el.offsetHeight;
+    if (body.above) {
+      const gap = top - (body.above.top + body.above.height);
+      // Side by side in a grid: they cannot collide
+      body.room = gap < 0 ? Infinity : gap * 0.6;
+    }
+    if (body.tilt) {
+      const own = Number.parseFloat(body.el.dataset.tilt ?? '');
+      // The edge of a wide panel travels further per degree, so it turns less
+      body.tilt.max = Number.isNaN(own) ? clamp(2600 / Math.max(1, body.width), 1.6, MAX_TILT) : own;
+    }
+  }
+}
+
+/* ---- Physics ------------------------------------------------------------ */
+
+function push(body: Body, velocity: number, scroll: number, dt: number) {
+  if (velocity) {
+    // Elements entering the screen lag more than those leaving it: gaps open up like an
+    // accordion in the direction of travel.
+    const place = clamp((body.top - scroll) / viewport, 0, 1);
+    body.x += velocity * dt * body.give * (0.5 + (velocity > 0 ? place : 1 - place));
   }
   body.v += (-body.stiffness * body.x - body.damping * body.v) * dt;
   body.x += body.v * dt;
-
-  if (!scrolled && Math.abs(body.x) < 0.08 && Math.abs(body.v) < 2) body.x = body.v = 0;
+  if (!velocity && Math.abs(body.x) < 0.06 && Math.abs(body.v) < 1.5) body.x = body.v = 0;
   body.out = Math.tanh(body.x / body.travel) * body.travel * amount;
-}
 
-/** Bodies never overlap: one that runs into its neighbour pushes it along. */
-function drawBody(body: Body): boolean {
-  if (body.above && onScreen.has(body.above)) {
-    body.out = Math.max(body.out, body.above.out - body.room);
+  if (body.riseDelay > 0) body.riseDelay -= dt;
+  else if (body.rise) {
+    body.rise *= Math.exp(-dt * 6.5);
+    if (body.rise < 0.1) body.rise = 0;
   }
-  const moving = body.x !== 0 || body.v !== 0 || body.out !== 0;
-  body.el.style.willChange = moving ? 'translate' : '';
-  body.el.style.translate = moving ? `0 ${body.out.toFixed(2)}px` : '';
-  return moving;
 }
 
-/** Layout offsets ignore transforms, so this is right even while things move. */
-function measureRoom(body: Body) {
-  const above = body.above?.el;
-  if (!above) return;
-  const gap = body.el.offsetTop - (above.offsetTop + above.offsetHeight);
-  // Side by side in a grid: they cannot collide
-  body.room = gap < 0 ? Infinity : gap * 0.6;
-}
-
-/* ---- Tilt: cards that turn towards the pointer -------------------------- */
-
-interface Tilt {
-  el: HTMLElement;
-  body?: Body;
-  max: number;
-  /** Pointer position over the card, -1 to 1 on both axes */
-  px: number;
-  py: number;
-  over: boolean;
-  /** Springs: [value, velocity] for pitch, yaw and lift */
-  pitch: [number, number];
-  yaw: [number, number];
-  lift: [number, number];
-}
-
-const tilts = new Map<HTMLElement, Tilt>();
-const liveTilts = new Set<Tilt>();
-
-function collectTilts() {
-  document.querySelectorAll<HTMLElement>('[data-tilt]').forEach((el) => {
-    if (el.closest('[data-still]')) return;
-    let node: Element | null = el;
-    while (node && !bodies.has(node)) node = node.parentElement;
-    const own = Number.parseFloat(el.dataset.tilt ?? '');
-    tilts.set(el, {
-      el,
-      body: node ? bodies.get(node) : undefined,
-      // The edge of a wide panel travels further per degree, so it turns less
-      max: Number.isNaN(own) ? clamp(2600 / Math.max(1, el.offsetWidth), 1.6, MAX_TILT) : own,
-      px: 0,
-      py: 0,
-      over: false,
-      pitch: [0, 0],
-      yaw: [0, 0],
-      lift: [0, 0],
-    });
-  });
-}
-
-function spring(state: [number, number], target: number, dt: number): number {
-  state[1] += (170 * (target - state[0]) - 17 * state[1]) * dt;
-  state[0] += state[1] * dt;
-  return state[0];
-}
-
-function stepTilt(tilt: Tilt, dt: number): boolean {
-  const { el, over } = tilt;
+function turn(tilt: Tilt, lean: number, dt: number) {
   const max = tilt.max * amount;
-  // Cards also lean into the scroll that is pushing them
-  const lean = tilt.body ? clamp(tilt.body.out * 0.16, -5, 5) * Math.min(1, tilt.max / 5) : 0;
-  const pitch = spring(tilt.pitch, (over ? -tilt.py * max : 0) - lean, dt);
-  const yaw = spring(tilt.yaw, over ? tilt.px * max : 0, dt);
-  const lift = spring(tilt.lift, over ? 1 : 0, dt);
+  tilt.pitchV += (170 * ((tilt.over ? -tilt.py * max : 0) - lean - tilt.pitch) - 18 * tilt.pitchV) * dt;
+  tilt.pitch += tilt.pitchV * dt;
+  tilt.yawV += (170 * ((tilt.over ? tilt.px * max : 0) - tilt.yaw) - 18 * tilt.yawV) * dt;
+  tilt.yaw += tilt.yawV * dt;
+  tilt.liftV += (170 * ((tilt.over ? 1 : 0) - tilt.lift) - 22 * tilt.liftV) * dt;
+  tilt.lift += tilt.liftV * dt;
+  const resting =
+    !tilt.over &&
+    !lean &&
+    Math.abs(tilt.pitch) + Math.abs(tilt.yaw) + Math.abs(tilt.lift) < 0.015 &&
+    Math.abs(tilt.pitchV) + Math.abs(tilt.yawV) + Math.abs(tilt.liftV) < 0.1;
+  if (resting) {
+    tilt.pitch = tilt.pitchV = tilt.yaw = tilt.yawV = tilt.lift = tilt.liftV = 0;
+  }
+}
 
+/** Returns true while the body still needs frames. */
+function draw(body: Body, seconds: number): boolean {
+  const { el, tilt } = body;
+  const hover = floating ? swell * body.float * Math.sin(seconds * body.floatSpeed + body.floatPhase) : 0;
+  const y = body.out + body.rise * amount + hover;
+  const turned = tilt !== undefined && (tilt.pitch !== 0 || tilt.yaw !== 0 || tilt.lift !== 0);
   const moving =
-    over ||
-    lean !== 0 ||
-    [tilt.pitch, tilt.yaw, tilt.lift].some(([x, v]) => Math.abs(x) > 0.01 || Math.abs(v) > 0.05);
+    (floating && body.float !== 0) || y !== 0 || body.x !== 0 || body.v !== 0 || body.rise !== 0 || turned || !!tilt?.over;
   if (!moving) {
-    tilt.pitch = [0, 0];
-    tilt.yaw = [0, 0];
-    tilt.lift = [0, 0];
-    el.style.transform = '';
-    el.style.removeProperty('--glare');
+    if (tilt) el.removeAttribute('data-live');
+    if (!body.still) {
+      body.still = true;
+      el.style.transform = '';
+    }
     return false;
   }
-  el.style.transform = `perspective(1000px) rotateX(${pitch.toFixed(3)}deg) rotateY(${yaw.toFixed(3)}deg) translateZ(${(lift * 14 * amount).toFixed(2)}px)`;
-  el.style.setProperty('--glare', clamp(lift, 0, 1).toFixed(3));
+  body.still = false;
+  // A floating card never rests, but it is flat again once it stops turning
+  if (tilt && !turned && !tilt.over && el.hasAttribute('data-live')) el.removeAttribute('data-live');
+  let transform = `translate3d(0,${y.toFixed(2)}px,0)${body.base}`;
+  if (turned) {
+    transform += ` perspective(1000px) rotateX(${tilt.pitch.toFixed(3)}deg) rotateY(${tilt.yaw.toFixed(3)}deg) translateZ(${(tilt.lift * 14 * amount).toFixed(2)}px)`;
+  }
+  el.style.transform = transform;
   return true;
 }
-
-let hovered: Tilt | undefined;
-
-function onPointerMove(event: PointerEvent) {
-  if (event.pointerType === 'touch' || !(event.target instanceof Element)) return;
-  // `[data-tilt-zone]` lets a panel follow the pointer from anywhere in its section
-  const el =
-    event.target.closest<HTMLElement>('[data-tilt]') ??
-    event.target.closest('[data-tilt-zone]')?.querySelector<HTMLElement>('[data-tilt]');
-  const next = amount && el ? tilts.get(el) : undefined;
-  if (hovered && hovered !== next) hovered.over = false;
-  hovered = next;
-  if (!next) return;
-
-  const rect = next.el.getBoundingClientRect();
-  next.px = clamp(((event.clientX - rect.left) / rect.width) * 2 - 1, -1, 1);
-  next.py = clamp(((event.clientY - rect.top) / rect.height) * 2 - 1, -1, 1);
-  next.over = true;
-  next.el.style.setProperty('--glare-x', `${((next.px + 1) * 50).toFixed(1)}%`);
-  next.el.style.setProperty('--glare-y', `${((next.py + 1) * 50).toFixed(1)}%`);
-  liveTilts.add(next);
-  wake();
-}
-
-function releaseTilt() {
-  if (hovered) hovered.over = false;
-  hovered = undefined;
-}
-
-/* ---- Float: idle hovering ----------------------------------------------- */
-
-const floats = new Map<Element, Animation>();
-
-function startFloats() {
-  if (!features.has('float') || getMotionLevel() !== 'full') return;
-  document.querySelectorAll<HTMLElement>('[data-float]').forEach((el, index) => {
-    if (floats.has(el) || el.closest('[data-still]')) return;
-    const height = Number.parseFloat(el.dataset.float ?? '') || 6;
-    // Text cards only rise and sink: even a slight turn would leave their lines crooked
-    const turn = height >= 8 ? 0.35 : 0;
-    const duration = 6200 + ((index * 1370) % 2600);
-    const animation = el.animate(
-      [
-        { transform: `translateY(${-height / 2}px) rotate(${-turn}deg)` },
-        { transform: `translateY(${height / 2}px) rotate(${turn}deg)` },
-      ],
-      {
-        duration: duration / 2,
-        direction: 'alternate',
-        iterations: Infinity,
-        easing: 'ease-in-out',
-        composite: 'add',
-      }
-    );
-    // Start mid-air and out of step with the neighbours
-    animation.currentTime = ((index * 0.37) % 1) * duration;
-    animation.pause();
-    floats.set(el, animation);
-    // Observing again reports the current visibility, which starts it
-    observer.unobserve(el);
-    observer.observe(el);
-  });
-}
-
-function stopFloats() {
-  floats.forEach((animation) => animation.cancel());
-  floats.clear();
-}
-
-/* ---- Reveal ------------------------------------------------------------- */
-
-function show(body: Body, delay: number, animate = true) {
-  body.hidden = false;
-  body.el.style.opacity = '';
-  if (!animate || !amount) return;
-  const timing = { delay, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' } as const;
-  body.el.animate({ opacity: [0, 1] }, { ...timing, duration: 620 });
-  body.el.animate(
-    {
-      transform: [
-        `perspective(1200px) translate3d(0, ${44 * amount}px, ${-70 * amount}px) rotateX(${-9 * amount}deg)`,
-        'perspective(1200px) translate3d(0, 0, 0) rotateX(0deg)',
-      ],
-    },
-    { ...timing, duration: 900, composite: 'add' }
-  );
-}
-
-function hideBelowFold() {
-  if (!features.has('reveal') || !amount) return;
-  const fold = window.innerHeight;
-  const below = [...bodies.values()].filter((body) => body.el.getBoundingClientRect().top > fold);
-  for (const body of below) {
-    body.hidden = true;
-    body.el.style.opacity = '0';
-  }
-}
-
-/* ---- Visibility --------------------------------------------------------- */
-
-// Joining the simulation a little before showing up at the top avoids a jump there
-const OBSERVER_MARGIN = { rootMargin: '160px 0px 0px 0px' };
-
-const observer = new IntersectionObserver((entries) => {
-  let order = 0;
-  for (const entry of entries) {
-    const float = floats.get(entry.target);
-    if (entry.isIntersecting) float?.play();
-    else float?.pause();
-
-    const body = bodies.get(entry.target);
-    if (!body) continue;
-    stack = null;
-    if (entry.isIntersecting) {
-      body.top = entry.boundingClientRect.top - body.out + window.scrollY;
-      onScreen.add(body);
-      measureRoom(body);
-      if (body.hidden) show(body, Math.min(order++ * 60, 360));
-    } else {
-      onScreen.delete(body);
-      body.x = body.v = body.out = 0;
-      body.el.style.translate = '';
-      body.el.style.willChange = '';
-    }
-  }
-}, OBSERVER_MARGIN);
 
 /* ---- Loop --------------------------------------------------------------- */
 
 let frame = 0;
 let lastTime = 0;
 let lastScroll = window.scrollY;
+let velocity = 0;
 
 function wake() {
   if (frame || !amount) return;
@@ -341,72 +303,219 @@ function wake() {
 }
 
 function tick(now: number) {
-  const dt = lastTime ? clamp((now - lastTime) / 1000, 0.001, 1 / 30) : 1 / 60;
+  if (dirty) measure();
+  const elapsed = lastTime ? (now - lastTime) / 1000 : 1 / 60;
   lastTime = now;
-
-  const viewport = window.innerHeight;
-  const maxScroll = root.scrollHeight - viewport;
-  const scroll = clamp(window.scrollY, 0, Math.max(0, maxScroll));
-  // A jump (anchor, End key) should nudge the page, not fling it
-  const scrolled = features.has('weight') ? clamp(scroll - lastScroll, -140, 140) : 0;
+  const scroll = clamp(window.scrollY, 0, maxScroll);
+  const moved = features.has('weight') ? clamp(scroll - lastScroll, -240, 240) : 0;
   lastScroll = scroll;
 
-  let busy = scrolled !== 0;
-  if (features.has('weight')) {
-    stack ??= [...bodies.values()].filter((body) => onScreen.has(body));
-    for (const body of stack) stepBody(body, scrolled, viewport, dt);
-    for (const body of stack) busy = drawBody(body) || busy;
-  }
-  if (features.has('tilt')) {
-    if (scrolled) {
-      for (const tilt of tilts.values()) if (tilt.body && onScreen.has(tilt.body)) liveTilts.add(tilt);
+  // Wheels and touch screens report uneven steps: a filtered speed keeps the push even
+  velocity += (moved / Math.max(elapsed, 0.004) - velocity) * (1 - Math.exp(-elapsed * 22));
+  if (!moved && Math.abs(velocity) < 6) velocity = 0;
+  if (hovered && moved) trackPointer(scroll);
+
+  // A slow frame is simulated in short steps, so springs behave the same at any frame rate
+  const time = Math.min(elapsed, 0.1);
+  const steps = Math.ceil(time / 0.012);
+  const dt = time / steps;
+  if (floating) swell += (1 - swell) * (1 - Math.exp(-time * 1.6));
+  let busy = velocity !== 0;
+  for (const body of stack) {
+    if (body.weighted) for (let i = 0; i < steps; i++) push(body, velocity, scroll, dt);
+    // Bodies never overlap: one that runs into its neighbour pushes it along
+    if (body.above?.near) body.out = Math.max(body.out, body.above.out - body.room);
+    if (body.tilt) {
+      const lean = clamp((body.carrier ?? body).out * 0.15, -5, 5) * Math.min(1, body.tilt.max / 5);
+      for (let i = 0; i < steps; i++) turn(body.tilt, lean, dt);
     }
-    for (const tilt of liveTilts) {
-      if (stepTilt(tilt, dt)) busy = true;
-      else liveTilts.delete(tilt);
-    }
+    if (draw(body, now / 1000)) busy = true;
   }
   frame = busy ? requestAnimationFrame(tick) : 0;
 }
 
+/* ---- Pointer ------------------------------------------------------------ */
+
+let hovered: Body | undefined;
+let pointerX = 0;
+let pointerY = 0;
+
+/**
+ * Compares the pointer with the RESTING box. The drawn one turns away under the pointer,
+ * which would drop and regain the hover many times a second along the edges.
+ */
+function trackPointer(scroll: number) {
+  if (!hovered?.tilt) return;
+  const { tilt, el } = hovered;
+  const x = (pointerX - hovered.left) / hovered.width;
+  const y = (pointerY + scroll - hovered.top) / hovered.height;
+  const zone = el.closest('[data-tilt-zone]');
+  if (!zone && (x < 0 || x > 1 || y < 0 || y > 1)) return release();
+  tilt.px = clamp(x * 2 - 1, -1, 1);
+  tilt.py = clamp(y * 2 - 1, -1, 1);
+  if (!zone) {
+    el.style.setProperty('--glare-x', `${(clamp(x, 0, 1) * 100).toFixed(1)}%`);
+    el.style.setProperty('--glare-y', `${(clamp(y, 0, 1) * 100).toFixed(1)}%`);
+  }
+}
+
+function release() {
+  if (hovered?.tilt) {
+    hovered.tilt.over = false;
+    hovered.el.removeAttribute('data-over');
+  }
+  hovered = undefined;
+  wake();
+}
+
+function onPointerMove(event: PointerEvent) {
+  if (!amount || event.pointerType === 'touch' || !(event.target instanceof Element)) return;
+  pointerX = event.clientX;
+  pointerY = event.clientY;
+  if (hovered) trackPointer(lastScroll);
+
+  // `[data-tilt-zone]` lets a panel follow the pointer from anywhere in its section
+  const zone = event.target.closest('[data-tilt-zone]');
+  const el = event.target.closest('[data-tilt]') ?? zone?.querySelector('[data-tilt]');
+  const next = el ? bodies.get(el) : undefined;
+  if (hovered && (!next || next === hovered)) {
+    if (!next && hovered.el.closest('[data-tilt-zone]')) release();
+    else wake();
+    return;
+  }
+  if (!next?.tilt || !next.near) return;
+  if (hovered) release();
+  if (dirty) measure();
+  hovered = next;
+  next.tilt.over = true;
+  next.el.setAttribute('data-live', '');
+  next.el.setAttribute('data-over', '');
+  trackPointer(lastScroll);
+  wake();
+}
+
+/* ---- Visibility --------------------------------------------------------- */
+
+/** The margin is wider than any drift, so moving elements cannot flip it on and off. */
+const nearObserver = new IntersectionObserver(
+  (entries) => {
+    for (const entry of entries) {
+      const near = entry.isIntersecting;
+      const body = bodies.get(entry.target);
+      if (!body) continue;
+      body.near = near;
+      if (near || body.el.hasAttribute('data-near')) {
+        body.el.toggleAttribute('data-near', near && amount > 0);
+      }
+      if (!near) rest(body);
+    }
+    stack = [...bodies.values()].filter((body) => body.near);
+    wake();
+  },
+  { rootMargin: `${NEAR}px 0px` }
+);
+
+const revealObserver = new IntersectionObserver((entries) => {
+  let order = 0;
+  for (const entry of entries) {
+    const body = bodies.get(entry.target);
+    if (!entry.isIntersecting || !body?.hidden) continue;
+    const delay = Math.min(order++ * 0.04, 0.16);
+    show(body);
+    if (!amount) continue;
+    body.rise = RISE;
+    body.riseDelay = delay;
+    body.el.animate(
+      { opacity: [0, 1] },
+      { duration: 360, delay: delay * 1000, easing: 'ease-out', fill: 'backwards' }
+    );
+  }
+  wake();
+  // Starting just before the edge: nothing pops up in front of the reader
+}, { rootMargin: '0px 0px 60px 0px' });
+
+function show(body: Body) {
+  body.hidden = false;
+  body.el.style.opacity = '';
+  revealObserver.unobserve(body.el);
+}
+
+function rest(body: Body) {
+  body.x = body.v = body.out = body.rise = 0;
+  if (body.tilt) {
+    Object.assign(body.tilt, { over: false, pitch: 0, pitchV: 0, yaw: 0, yawV: 0, lift: 0, liftV: 0 });
+    body.el.removeAttribute('data-live');
+    body.el.removeAttribute('data-over');
+  }
+  if (hovered === body) hovered = undefined;
+  if (!body.still) body.el.style.transform = '';
+  body.still = true;
+}
+
+function hideBelowFold() {
+  if (!features.has('reveal') || !amount) return;
+  for (const body of bodies.values()) {
+    // Islands reveal through their own <astro-island> target
+    if (!body.weighted || body.top <= window.scrollY + viewport) continue;
+    body.hidden = true;
+    body.el.style.opacity = '0';
+    revealObserver.observe(body.el);
+  }
+}
+
 /* ---- Start, and follow the reader's motion setting ---------------------- */
 
+/**
+ * React compares the server HTML with its own when it hydrates, so an element inside an
+ * island is left alone until then.
+ */
+function whenReady(el: HTMLElement, run: () => void) {
+  const island = el.parentElement?.closest('astro-island[ssr]');
+  if (!island) return run();
+  island.addEventListener('astro:hydrate', () => setTimeout(run, 100), { once: true });
+}
+
 function applyLevel() {
-  const touch = finePointer ? 1 : 0.6;
-  amount = LEVEL_AMOUNT[getMotionLevel()] * touch;
-  if (getMotionLevel() === 'full') startFloats();
-  else stopFloats();
-  if (amount) return;
-
-  cancelAnimationFrame(frame);
-  frame = 0;
-  releaseTilt();
+  const level = getMotionLevel();
+  amount = LEVEL_AMOUNT[level] * (finePointer ? 1 : 0.6);
+  floating = level === 'full' && features.has('float');
+  if (!floating) swell = 0;
+  if (!amount) {
+    cancelAnimationFrame(frame);
+    frame = velocity = 0;
+  }
   for (const body of bodies.values()) {
-    if (body.hidden) show(body, 0, false);
-    body.x = body.v = body.out = 0;
-    body.el.style.translate = '';
-    body.el.style.willChange = '';
+    if (!amount) {
+      if (body.hidden) show(body);
+      rest(body);
+    }
+    if (body.near) body.el.toggleAttribute('data-near', amount > 0);
   }
-  for (const { el } of liveTilts) {
-    el.style.transform = '';
-    el.style.removeProperty('--glare');
-  }
-  liveTilts.clear();
+  wake();
 }
 
-if (features.has('weight') || features.has('reveal')) collectBodies();
-if (features.has('tilt')) collectTilts();
-applyLevel();
-hideBelowFold();
-bodies.forEach((body) => observer.observe(body.el));
+if (features.size > 1 || !features.has('')) {
+  collect();
+  measure();
+  applyLevel();
+  hideBelowFold();
+  bodies.forEach((body) => whenReady(body.el, () => nearObserver.observe(body.el)));
 
-onMotionChange(applyLevel);
-window.addEventListener('scroll', wake, { passive: true });
-if (features.has('tilt')) {
-  if (finePointer) document.addEventListener('pointermove', onPointerMove, { passive: true });
-  root.addEventListener('pointerleave', releaseTilt);
+  onMotionChange(applyLevel);
+  window.addEventListener('scroll', wake, { passive: true });
+
+  // Images, fonts, accordions and filters move things around: measure again before the next frame
+  const layout = new ResizeObserver(() => (dirty = true));
+  layout.observe(document.body);
+  for (const el of document.querySelectorAll('.prose, .card-grid, .hub-grid')) layout.observe(el);
+  window.addEventListener('resize', () => (dirty = true), { passive: true });
+
+  if (features.has('tilt') && finePointer) {
+    document.addEventListener('pointermove', onPointerMove, { passive: true });
+    root.addEventListener('pointerleave', release);
+  }
+  // Printing shows the whole page, including what was never scrolled into view
+  window.addEventListener('beforeprint', () => {
+    for (const body of bodies.values()) if (body.hidden) show(body);
+  });
 }
-// Printing shows the whole page, including what was never scrolled into view
-window.addEventListener('beforeprint', () => {
-  for (const body of bodies.values()) if (body.hidden) show(body, 0, false);
-});

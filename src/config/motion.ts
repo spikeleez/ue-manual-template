@@ -39,13 +39,13 @@ export const CARD_SPREAD = 0.16;
 /** Physics at weight 0 and weight 1; everything in between is interpolated. */
 export const PHYSICS = {
   /** Share of the scroll distance the element is left behind */
-  give: [0.36, 0.06],
+  give: [0.46, 0.085],
   /** Spring stiffness (higher returns faster) */
   stiffness: [74, 230],
   /** Damping ratio (below 1 overshoots a little before settling) */
   damping: [0.52, 0.92],
   /** Furthest the element can drift, in px */
-  travel: [52, 14],
+  travel: [68, 20],
 } as const;
 
 /** Largest card tilt in degrees; wide elements automatically tilt less. */

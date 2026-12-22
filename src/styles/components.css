@@ -1846,8 +1846,7 @@
     position: absolute;
     inset: 0;
     z-index: 1;
-    border-radius: inherit;
-    transform: translateZ(30px);
+    border-radius: 12px;
   }
   .manual-card:has(h3 a:focus-visible) {
     outline: 2px solid var(--accent);

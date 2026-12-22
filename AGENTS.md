@@ -117,8 +117,9 @@ Always hydrate React islands (`.tsx`) with `client:visible` (below the fold) or 
 ### Motion, Scroll & Ambient FX (`src/components/motion/`, `src/components/fx/`)
 
 **Spatial motion is on everywhere by default** (`siteConfig.motion`). New cards join it with attributes: `data-tilt` (3D), `data-float` (idle hover), `data-weight="0..1"` (scroll reaction), `data-still` (opt out). New page-level blocks get a weight by adding a selector to `MOTION_TARGETS` in `src/config/motion.ts`. Rules:
-- The engine owns inline `translate`, `transform` and `opacity` on its targets. Never animate those on the same element with a CSS transition or another library; wrap it instead.
+- The engine owns inline `transform` and `opacity` on its targets. A `transform` set in CSS is overwritten there: use `data-z` for a fixed depth in px. Never animate those on the same element with a CSS transition or another library; wrap it instead.
 - A `[data-tilt]` element must not use `overflow: hidden` if its children use `translateZ()` (it flattens the 3D).
+- **Frame rate:** never write `inherit` inside a moving element (`border-radius: var(--card-radius)` instead), never run a CSS or WAAPI animation on a target itself, never animate `box-shadow`, and never read layout in the loop. Each of these restyles or repaints cards on every frame.
 - Text stays heavy (weight 0.7 or more) and never floats inside documentation prose.
 - `PageTransitions.astro` must stay above every stylesheet in `<head>`. A `view-transition-name` must be unique on the page.
 

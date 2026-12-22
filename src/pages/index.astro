@@ -144,7 +144,7 @@ Copy the plugin into \`Plugins/\` and regenerate project files.`,
         <EngineCompat />
       </div>
       <div data-enter>
-        <div class="hero-stage" data-tilt="6" data-tilt-plain data-float="10" data-weight="0.2">
+        <div class="hero-stage" data-tilt="6" data-tilt-plain data-float="16" data-weight="0.2">
           <ScreenshotFrame
             client:load
             priority
@@ -154,11 +154,11 @@ Copy the plugin into \`Plugins/\` and regenerate project files.`,
             windowTitle="Viewport · Perspective · Lit"
             meta="1.14 ms GPU"
           />
-          <div class="satellite satellite-node" aria-hidden="true" data-float="9">
+          <div class="satellite satellite-node" aria-hidden="true" data-float="14" data-z="70">
             <strong>Apply Volumetric Preset</strong>
             <span><i></i>Blend Time <code>0.35</code></span>
           </div>
-          <div class="satellite satellite-cvar" aria-hidden="true" data-float="13">
+          <div class="satellite satellite-cvar" aria-hidden="true" data-float="20" data-z="110">
             <code><b>r.MyPlugin.Quality</b> 3</code>
           </div>
         </div>
@@ -262,6 +262,7 @@ Copy the plugin into \`Plugins/\` and regenerate project files.`,
   }
   .hero-stage {
     position: relative;
+    transform-style: preserve-3d;
   }
   /* Small panels hovering in front of the viewport: they shift as the stage turns */
   .satellite {
@@ -281,7 +282,6 @@ Copy the plugin into \`Plugins/\` and regenerate project files.`,
     left: -22px;
     bottom: 34px;
     border-top: 3px solid var(--status-info);
-    transform: translateZ(70px);
   }
   .satellite-node span {
     display: flex;
@@ -298,7 +298,6 @@ Copy the plugin into \`Plugins/\` and regenerate project files.`,
   .satellite-cvar {
     right: -16px;
     top: 74px;
-    transform: translateZ(110px);
   }
   .satellite-cvar b {
     font-weight: 500;

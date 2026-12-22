@@ -4,76 +4,110 @@
  * light, entrances and page transitions.
  */
 @layer motion {
-  /* ---- Depth: layers of a tilting card float above its surface ------------ */
+  /* ---- Layers ---------------------------------------------------------------
+   * `data-near` elements own a GPU layer before they are visible, so scrolling only
+   * moves finished pictures around. `data-live` exists while a card is turning. */
+  [data-near] {
+    will-change: transform;
+  }
+
+  /* A variable, never `border-radius: inherit`: an explicit `inherit` anywhere inside
+   * makes the browser restyle every child each time the card moves. */
   [data-tilt] {
+    --card-radius: 12px;
     position: relative;
+  }
+  .doc-pager a,
+  .inspector-card {
+    --card-radius: 8px;
+  }
+  .frame {
+    --card-radius: var(--radius-md);
+  }
+  [data-live] {
     transform-style: preserve-3d;
   }
 
-  /* Light that follows the pointer over a tilted card */
+  /* Light that follows the pointer over a turning card */
   [data-tilt]:not([data-tilt-plain])::after {
     content: '';
     position: absolute;
     inset: 0;
-    border-radius: inherit;
+    border-radius: var(--card-radius);
     pointer-events: none;
-    opacity: var(--glare, 0);
+    opacity: 0;
+    transition: opacity var(--duration-base);
+  }
+  [data-live]:not([data-tilt-plain])::after {
     background: radial-gradient(
       420px circle at var(--glare-x, 50%) var(--glare-y, 50%),
       var(--glare-color),
       transparent 70%
     );
   }
+  [data-over]:not([data-tilt-plain])::after {
+    opacity: 1;
+  }
 
-  :root:not([data-motion='off']) {
-    .feature-card .eyebrow {
-      transform: translateZ(34px);
-    }
-    .feature-card h3 {
-      transform: translateZ(24px);
-    }
-    .feature-card p {
-      transform: translateZ(12px);
-    }
-    .manual-body > p,
-    .manual-meta {
-      transform: translateZ(14px);
-    }
-    .manual-body > header {
-      transform: translateZ(26px);
-    }
+  /* The parts of a hovered card rise off its surface */
+  .feature-card > *,
+  .manual-body > * {
+    transition: transform var(--duration-slow) var(--ease-out);
+  }
+  .feature-card[data-over] .eyebrow {
+    transform: translateZ(34px);
+  }
+  .feature-card[data-over] h3 {
+    transform: translateZ(24px);
+  }
+  .feature-card[data-over] p {
+    transform: translateZ(12px);
   }
 
   /* ---- Hover and press ----------------------------------------------------- */
   :is(.feature-card, .manual-card, .doc-pager a) {
-    transition:
-      border-color var(--duration-base),
-      box-shadow var(--duration-slow) var(--ease-out);
+    transition: border-color var(--duration-base);
+  }
+
+  /* The shadow is painted once and faded: animating `box-shadow` repaints every frame */
+  :is(a.feature-card, .manual-card, .doc-pager a)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: var(--card-radius);
+    box-shadow: var(--shadow-float);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--duration-slow) var(--ease-out);
   }
 
   @media (hover: hover) {
-    :is(a.feature-card, .manual-card, .doc-pager a):hover {
-      box-shadow: var(--shadow-float);
+    :is(a.feature-card, .manual-card, .doc-pager a):hover::before {
+      opacity: 1;
     }
 
     :root:not([data-motion='off']) {
       .btn:hover {
         translate: 0 -2px;
       }
+      /* Keeps the hover while the button lifts off the pointer */
+      .btn:hover::before {
+        content: '';
+        position: absolute;
+        inset: 0 0 -4px;
+      }
       .rail-btn:hover > svg {
         scale: 1.16;
       }
-      .docs-nav a:hover > span,
-      .toc a:hover {
+      .docs-nav a:hover > span {
         translate: 3px 0;
-      }
-      .shortcuts li:hover {
-        translate: 0 -3px;
       }
     }
   }
 
   .btn {
+    position: relative;
     transition:
       background-color var(--duration-fast),
       border-color var(--duration-fast),
@@ -83,8 +117,6 @@
   }
   .rail-btn > svg,
   .docs-nav a > span,
-  .toc a,
-  .shortcuts li,
   :is(.icon-btn, .copy-btn, .pill) {
     transition:
       translate var(--duration-slow) var(--ease-spring),

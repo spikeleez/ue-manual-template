@@ -114,6 +114,24 @@ export default function BlueprintGraph({
     const doc = iframe.contentDocument;
     if (!doc) return;
 
+    // Like an embedded map: the wheel scrolls the page, Ctrl + wheel zooms the graph
+    const onWheel = (event: WheelEvent) => {
+      if (document.fullscreenElement === frameRef.current) return;
+      if (event.ctrlKey || event.metaKey) {
+        event.preventDefault();
+        return;
+      }
+      event.stopPropagation();
+      // An iframe would scroll the page natively, which fights the smooth scroll: hand it over
+      if (!document.documentElement.classList.contains('lenis')) return;
+      event.preventDefault();
+      const { deltaX, deltaY, deltaMode } = event;
+      iframe.dispatchEvent(
+        new WheelEvent('wheel', { deltaX, deltaY, deltaMode, bubbles: true, cancelable: true })
+      );
+    };
+    doc.addEventListener('wheel', onWheel, { capture: true, passive: false });
+
     let active = true;
     setIsReady(false);
     doc.head.replaceChildren();
@@ -151,6 +169,7 @@ export default function BlueprintGraph({
 
     return () => {
       active = false;
+      doc.removeEventListener('wheel', onWheel, { capture: true });
     };
   }, [graphText, isRemote, rawMode]);
 
@@ -176,7 +195,7 @@ export default function BlueprintGraph({
     <figure ref={frameRef} className="frame bp-graph kit-block">
       <div className="frame-head frame-head-code">
         <span className="frame-title">{title}</span>
-        <span className="tag">{isRemote ? 'blueprintUE.com' : 'Interactive graph · Pan / Zoom'}</span>
+        <span className="tag">{isRemote ? 'blueprintUE.com' : 'Drag to pan · Ctrl + wheel to zoom'}</span>
 
         <div className="bp-graph-actions">
           {!isRemote && graphText && (

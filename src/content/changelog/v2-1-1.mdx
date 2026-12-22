@@ -1,0 +1,19 @@
+---
+version: '2.1.1'
+title: 'Smoother and bolder motion'
+date: 2026-12-21
+engineVersions: ['UE 5.3', 'UE 5.4', 'UE 5.5']
+tag: 'fix'
+summary: 'The motion engine was rebuilt around the frame rate: far less work per frame, no more flicker, and a stronger drift.'
+changes:
+  - type: fixed
+    text: 'Scrolling the home page takes about a quarter of the CPU time per frame, and idle cards no longer redraw their text on every frame.'
+  - type: fixed
+    text: 'Cards no longer flicker at their edges, and elements no longer jump while entering or leaving the screen.'
+  - type: fixed
+    text: 'The page no longer jumps when the wheel turns over a Blueprint graph.'
+  - type: changed
+    text: 'Scroll drift and floating reach further.'
+  - type: changed
+    text: 'Over a Blueprint graph the wheel scrolls the page, and `Ctrl` + wheel zooms the graph.'
+---
